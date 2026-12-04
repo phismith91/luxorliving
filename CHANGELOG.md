@@ -13,7 +13,7 @@ documented in this file.
 
 - Exhaustive event-sequence harness (`tests/chaos/`): drives a real gateway through every short interleaving of xknx connect/disconnect, gated REST refresh steps (ok or failing) and clock jumps, and checks the `connected` flag after each. It reproduces #247 on the pre-fix code.
 
-## [1.2.3] - 2026-11-06
+## [1.2.3] - 2026-11-25
 
 ### Fixed
 
