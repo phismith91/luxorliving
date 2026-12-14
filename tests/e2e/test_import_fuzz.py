@@ -7,6 +7,7 @@ entities it returns must obey a few basic rules.
 
 from __future__ import annotations
 
+import os
 import tempfile
 from pathlib import Path
 from xml.sax.saxutils import quoteattr
@@ -92,8 +93,12 @@ def to_xml(devices: list[dict]) -> str:
     return "".join(out)
 
 
+# mutmut runs this test once per mutant: keep it short there (it sets MUTANT_UNDER_TEST)
+MAX_EXAMPLES = 30 if os.environ.get("MUTANT_UNDER_TEST") else 300
+
+
 @settings(
-    max_examples=300,
+    max_examples=MAX_EXAMPLES,
     deadline=None,
     suppress_health_check=[HealthCheck.too_slow, HealthCheck.function_scoped_fixture],
 )
