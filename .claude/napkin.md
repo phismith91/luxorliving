@@ -56,6 +56,20 @@
 
 ---
 
+5. **[2026-12-14] `gh run rerun` also replays the old commit for PR checks**
+   After a CI fix lands on `main`, re-running an old Dependabot check still
+   fails the same way. Do instead: `gh api -X PUT
+   repos/phismith91/luxorliving/pulls/<n>/update-branch`, which makes a fresh
+   run on the new tip (`gh pr update-branch` does not exist in older `gh`).
+
+6. **[2026-12-14] Prettier hook cannot install locally (nodeenv error)**
+   Commits fail in pre-commit before they start. Do instead: `SKIP=prettier git
+   commit ...`; CI still runs prettier, so check formatting there.
+
+7. **[2026-12-14] Do not stage `docs/` wholesale** Vendor PDFs, KNX DB, user
+   mails and `.lxp` files sit there untracked on the maintainer's machine. Do
+   instead: stage explicit paths only (see CLAUDE.md, "Local-only Files").
+
 ## Release Process
 
 1. **[2026-05-16] PR-only workflow — never push directly to `main`** Do instead:
