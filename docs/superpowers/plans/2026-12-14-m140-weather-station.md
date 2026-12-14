@@ -17,7 +17,7 @@
 
 ## Decision
 
-Detect by `LXPDevice.app_id`, not by name. The LXP carries `appId="18585"` for the M140; the Theben KNX database (ETS5 V2.23) defines application number 18585 as `LUXORliving M140` for both order numbers 4800490 and 4800493 (24 V). The name `M140 Nr.<n>` is user-editable, the app id is not. The existing name check (`wetterstation`) stays as a fallback for projects where the device was renamed and the app id is unknown to us.
+Detect by `LXPDevice.app_id`, not by name, in both the parser (which otherwise drops the M140 channels, all exported as `affected="0"`) and the mapper through one shared check, `LXPParser._is_weather_station_device(name, app_id)`. The LXP carries `appId="18585"` for the M140; the Theben KNX database (ETS5 V2.23) defines application number 18585 as `LUXORliving M140` for both order numbers 4800490 and 4800493 (24 V). The name `M140 Nr.<n>` is user-editable, the app id is not. The existing name check (`wetterstation`) stays as a fallback for projects where the device was renamed and the app id is unknown to us.
 
 This is the first use of the app id from issue #131 ("match `appId` against the catalog instead of heuristics"), kept to one constant: `WEATHER_STATION_APP_IDS = {"18585"}`.
 
@@ -40,7 +40,7 @@ No override section. #254 (per-channel platform override) is a separate feature;
 - Modify: `CHANGELOG.md` (`[Unreleased]`)
 
 **Interfaces:**
-- Produces: `WEATHER_STATION_APP_IDS = frozenset({"18585"})` in `entity_mapper.py` and `EntityMapper._is_weather_station(device: LXPDevice) -> bool`, true if `device.app_id in WEATHER_STATION_APP_IDS` or the lowercased name contains `wetterstation`.
+- Produces: `WEATHER_STATION_APP_IDS = frozenset({"18585"})` in `lxp_parser.py`; `LXPParser._is_weather_station_device(name: str, app_id: str = "") -> bool` uses it and is called by parser and mapper.
 
 - [ ] **Step 1: Write the failing tests** in `TestWetterstationMapping`, using the existing `_device`, `_sensor`, `_datapoint`, `_mapper` helpers:
   - `test_m140_device_maps_wind_and_rain`: device `"M140 Nr.36"`, one sensor with `Windgeschwindigkeit` and `Regen`. Assert one `SENSOR` with `attributes["unit_of_measurement"] == "km/h"` and one `BINARY_SENSOR` with `entity_type == "regen"`.

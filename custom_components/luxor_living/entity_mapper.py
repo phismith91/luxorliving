@@ -9,18 +9,12 @@ from homeassistant.const import Platform
 from xknx.telegram.address import GroupAddress
 
 from .const import DOMAIN
-from .lxp_parser import LXPActuator, LXPDevice, LXPProject, LXPSensor
+from .lxp_parser import LXPActuator, LXPDevice, LXPParser, LXPProject, LXPSensor
 from .mapped_entity import MappedEntity
 from .override_handler import OverrideHandler
 from .platform_detector import PlatformDetector
 
 _LOGGER = logging.getLogger(__name__)
-
-# LXP appId (= ApplicationNumber in the Theben KNX database) of the weather station
-# LUXORliving M140 (order numbers 4800490 and 4800493). The device name in the LXP is
-# the product name plus a counter ("M140 Nr.36") and can be renamed, the appId cannot.
-# The M130 weather central (appId 1170) is not listed: its LXP roles are unverified.
-WEATHER_STATION_APP_IDS = frozenset({"18585"})
 
 
 class EntityMapper:
@@ -321,7 +315,7 @@ class EntityMapper:
             return
 
         # Special handling for Wetterstation: extract individual sensor entities
-        if self._is_weather_station(device):
+        if LXPParser._is_weather_station_device(device.name, device.app_id):
             self._map_wetterstation_sensor(device, sensor, datapoints)
             return
 
@@ -510,11 +504,6 @@ class EntityMapper:
         return ia_labels
 
     # --- Wetterstation special handling ---
-    @staticmethod
-    def _is_weather_station(device: LXPDevice) -> bool:
-        """True for the M140 (by appId) or a device the user named 'Wetterstation'."""
-        return device.app_id in WEATHER_STATION_APP_IDS or "wetterstation" in device.name.lower()
-
     def _map_wetterstation_sensor(
         self, device: LXPDevice, sensor: LXPSensor, datapoints: dict[str, int]
     ) -> None:

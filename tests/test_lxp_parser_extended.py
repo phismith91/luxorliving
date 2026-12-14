@@ -6,6 +6,7 @@ from textwrap import dedent
 from unittest.mock import MagicMock, patch
 
 import pytest
+from homeassistant.const import Platform
 
 from custom_components.luxor_living.lxp_parser import (
     LXPActuator,
@@ -232,6 +233,33 @@ class TestLXPParserBasic:
 
     def test_is_weather_station_device_english(self):
         assert LXPParser._is_weather_station_device("Weather Station Roof") is True
+
+    def test_is_weather_station_device_by_app_id(self):
+        assert LXPParser._is_weather_station_device("Dachstation", "18585") is True
+
+    @pytest.mark.asyncio
+    async def test_m140_unaffected_channels_reach_the_mapper_with_default_import(self, tmp_path):
+        """#258: the M140 exports every channel as affected="0" under its product name."""
+        xml = MINIMAL_LXP.replace(
+            """<device serialNumber="SN002" name="Wetterstation EG"
+            appId="APP02" address="1.1.2"
+            id="dev_002" affected="1">
+      <sensor name="Außentemperatur" channel="1" id="sen_010"
+              sensorType="0" affected="1">""",
+            """<device serialNumber="SN002" name="M140 Nr.36"
+            appId="18585" address="1.1.2"
+            id="dev_002" affected="1">
+      <sensor name="M140 Nr.36 C1" channel="0" id="sen_010"
+              sensorType="0" affected="0">""",
+        ).replace('role="Temperatur"', 'role="Windgeschwindigkeit"')
+        assert 'appId="18585"' in xml
+        p = tmp_path / "m140.lxp"
+        p.write_text(xml, encoding="utf-8")
+        project = await LXPParser(p).parse()
+        from custom_components.luxor_living.entity_mapper import EntityMapper
+
+        sensors = EntityMapper(project).get_entities_by_platform(Platform.SENSOR)
+        assert [e.attributes["unit_of_measurement"] for e in sensors] == ["km/h"]
 
     def test_is_weather_station_device_false(self):
         assert LXPParser._is_weather_station_device("Wohnzimmer S16") is False
