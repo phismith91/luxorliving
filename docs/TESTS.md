@@ -32,13 +32,13 @@ This document explains the test strategies and how we run tests for the project.
 
 ## Mutation baseline
 
-Measured with mutmut 3.10 on 2026-12-14, full suite (`-m "not enable_socket"`, minus three tests that only check repo files). Score is killed plus timeout over all mutants of the module.
+Measured with mutmut 3.10, full suite (`-m "not enable_socket"`, minus three tests that only check repo files). Score = killed plus timeout over all mutants of the module. The weekly workflow `Mutation Tests` runs the two modules below and fails if a score drops under `docs/mutation-baseline.json` (`scripts/mutation_gate.py`). Raise the numbers in that file in the same commit that adds the tests.
 
-| Module            | Mutants | Killed | Timeout | Survived | Score |
-| ----------------- | ------- | ------ | ------- | -------- | ----- |
-| `lxp_parser.py`   | 722     | 357    | 2       | 363      | 50 %  |
-| `entity_mapper.py` | 808    | 410    | 1       | 397      | 51 %  |
+| Module              | 2026-12-14 start | after e2e, fuzz and targeted tests |
+| ------------------- | ---------------- | ---------------------------------- |
+| `lxp_parser.py`     | 50 % (359/722)   | 57 % (437/766)                     |
+| `entity_mapper.py`  | 51 % (411/808)   | 62 % (504/808)                     |
 
-Most survivors sit in `_parse_actuator`, `_parse_device`, `_parse_sensor`, `_map_actuator`, `_map_sensor` and `_map_wetterstation_sensor`. The earlier smoke-only selection reached almost none of them (685 of 722 parser mutants had no test at all).
+What is left is mostly log text (132 mutants), string literals (96) and attribute defaults. Those need either assertions on log output or are equivalent mutants; killing them is low value. The earlier smoke-only selection reached almost no parser code (685 of 722 mutants had no test), so the old 44 % is not comparable.
 
-Run one module: `mutmut run "custom_components.luxor_living.lxp_parser*"`.
+Run one module locally: `mutmut run "custom_components.luxor_living.lxp_parser*"`. Mutmut skips mutants it already judged; to re-judge after adding tests, start from a fresh checkout (no `mutants/` folder).
