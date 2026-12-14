@@ -29,3 +29,16 @@ This document explains the test strategies and how we run tests for the project.
 - Never skip failing tests; add a failing test & fix code if needed
 - Keep test data in `tests/` and add fixtures in `tests/conftest.py` when re-used across files
 - Keep runtime-sensitive tests behind markers and skip them in CI where appropriate
+
+## Mutation baseline
+
+Measured with mutmut 3.10 on 2026-12-14, full suite (`-m "not enable_socket"`, minus three tests that only check repo files). Score is killed plus timeout over all mutants of the module.
+
+| Module            | Mutants | Killed | Timeout | Survived | Score |
+| ----------------- | ------- | ------ | ------- | -------- | ----- |
+| `lxp_parser.py`   | 722     | 357    | 2       | 363      | 50 %  |
+| `entity_mapper.py` | 808    | 410    | 1       | 397      | 51 %  |
+
+Most survivors sit in `_parse_actuator`, `_parse_device`, `_parse_sensor`, `_map_actuator`, `_map_sensor` and `_map_wetterstation_sensor`. The earlier smoke-only selection reached almost none of them (685 of 722 parser mutants had no test at all).
+
+Run one module: `mutmut run "custom_components.luxor_living.lxp_parser*"`.
