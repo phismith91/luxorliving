@@ -141,7 +141,7 @@ zip -r "$ROOT_DIR/$ARTIFACT" . -x "*.pyc" "*/__pycache__/*" "*.git*"
 popd > /dev/null
 
 # Validate ZIP structure
-if ! unzip -l "$ARTIFACT" | awk '{print $4}' | grep -qx "manifest.json"; then
+if ! grep -qx "manifest.json" < <(unzip -l "$ARTIFACT" | awk '{print $4}'); then
   echo "Error: manifest.json not at ZIP root — HACS install would fail" >&2
   exit 4
 fi
