@@ -85,3 +85,18 @@ async def test_m140_channels_become_entities(tmp_path, shape):
     """M140 channels with the weather roles must produce entities (default import)."""
     dev = next(d for d in SHAPES if d["app_id"] == M140_APP_ID)
     assert await _entities(tmp_path, dev, shape), "weather station channel produced no entity"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("channel", ["", "abc", "1.5"])
+async def test_malformed_channel_number_does_not_abort_import(tmp_path, channel):
+    """Found by the fuzz test: int(channel) used to raise and kill the whole import."""
+    xml = build_lxp(
+        name="S4 Test", app_id="18468", kind="actuator", affected="1", roles=["OnOff"]
+    ).replace('channel="1"', f'channel="{channel}"')
+    path = tmp_path / "p.lxp"
+    path.write_text(xml, encoding="utf-8")
+    project = await LXPParser(path).parse()
+    assert [
+        e.platform.value for e in EntityMapper(project).entities if e.entity_type != "health"
+    ] == ["light"]
