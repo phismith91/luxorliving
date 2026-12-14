@@ -1,0 +1,201 @@
+{
+ "1027-0": [
+  "binary_sensor:binary_sensor"
+ ],
+ "1027-1": [
+  "binary_sensor:binary_sensor"
+ ],
+ "1027-2": [
+  "binary_sensor:binary_sensor"
+ ],
+ "1029-0": [
+  "binary_sensor:binary_sensor"
+ ],
+ "1029-1": [
+  "binary_sensor:binary_sensor"
+ ],
+ "1044-0": [
+  "binary_sensor:binary_sensor"
+ ],
+ "1044-1": [
+  "binary_sensor:binary_sensor"
+ ],
+ "1048-0": [
+  "binary_sensor:binary_sensor"
+ ],
+ "1048-1": [
+  "binary_sensor:binary_sensor"
+ ],
+ "1048-2": [
+  "binary_sensor:binary_sensor"
+ ],
+ "1048-3": [],
+ "1048-4": [],
+ "1048-5": [
+  "climate:climate"
+ ],
+ "1048-6": [
+  "climate:climate"
+ ],
+ "18434-0": [
+  "binary_sensor:binary_sensor"
+ ],
+ "18434-1": [],
+ "18436-0": [
+  "binary_sensor:binary_sensor"
+ ],
+ "18436-1": [],
+ "18440-0": [
+  "binary_sensor:binary_sensor"
+ ],
+ "18440-1": [
+  "binary_sensor:binary_sensor"
+ ],
+ "18440-2": [
+  "binary_sensor:binary_sensor"
+ ],
+ "18440-3": [],
+ "18468-0": [
+  "light:light"
+ ],
+ "18472-0": [
+  "light:light"
+ ],
+ "18472-1": [
+  "light:light"
+ ],
+ "18472-2": [
+  "light:light"
+ ],
+ "18473-0": [
+  "light:light"
+ ],
+ "18473-1": [
+  "light:light"
+ ],
+ "18473-2": [
+  "light:light"
+ ],
+ "18473-3": [
+  "light:light"
+ ],
+ "18473-4": [
+  "light:light"
+ ],
+ "18473-5": [
+  "light:light"
+ ],
+ "18473-6": [
+  "light:light"
+ ],
+ "18473-7": [
+  "light:light"
+ ],
+ "18485-0": [
+  "binary_sensor:motion"
+ ],
+ "18485-1": [
+  "binary_sensor:motion"
+ ],
+ "18486-0": [
+  "binary_sensor:binary_sensor"
+ ],
+ "18486-1": [
+  "binary_sensor:binary_sensor"
+ ],
+ "18498-0": [
+  "climate:climate"
+ ],
+ "18502-0": [
+  "climate:climate"
+ ],
+ "18502-1": [
+  "climate:climate"
+ ],
+ "18502-2": [
+  "climate:climate"
+ ],
+ "18502-3": [
+  "climate:climate"
+ ],
+ "18512-0": [
+  "binary_sensor:motion"
+ ],
+ "18512-1": [],
+ "18512-2": [
+  "binary_sensor:motion"
+ ],
+ "18514-0": [
+  "light:light"
+ ],
+ "18514-1": [],
+ "18514-2": [
+  "binary_sensor:binary_sensor"
+ ],
+ "18516-0": [
+  "cover:cover"
+ ],
+ "18516-1": [
+  "cover:cover"
+ ],
+ "18516-2": [
+  "cover:cover"
+ ],
+ "18516-3": [
+  "cover:cover"
+ ],
+ "18516-4": [
+  "cover:cover"
+ ],
+ "18517-0": [
+  "cover:cover"
+ ],
+ "18517-1": [
+  "cover:cover"
+ ],
+ "18517-2": [
+  "cover:cover"
+ ],
+ "18517-3": [
+  "cover:cover"
+ ],
+ "18517-4": [
+  "cover:cover"
+ ],
+ "18517-5": [],
+ "18520-0": [
+  "cover:cover"
+ ],
+ "18520-1": [
+  "cover:cover"
+ ],
+ "18520-2": [
+  "cover:cover"
+ ],
+ "18520-3": [
+  "cover:cover"
+ ],
+ "18520-4": [
+  "cover:cover"
+ ],
+ "18520-5": [
+  "cover:cover"
+ ],
+ "18546-0": [
+  "light:dimmable_light"
+ ],
+ "18548-0": [
+  "light:dimmable_light"
+ ],
+ "18577-0": [
+  "binary_sensor:binary_sensor"
+ ],
+ "18577-1": [],
+ "18577-2": [
+  "climate:climate"
+ ],
+ "18577-3": [
+  "binary_sensor:binary_sensor"
+ ],
+ "18577-4": []
+}
