@@ -67,7 +67,7 @@ if ! grep -q "<!-- RELEASE_NOTES_START -->" README.md; then
   exit 1
 fi
 SECTION=$(awk '/<!-- RELEASE_NOTES_START -->/{flag=1;next}/<!-- RELEASE_NOTES_END -->/{flag=0}flag' README.md)
-if ! echo "$SECTION" | grep -q "$VERSION"; then
+if ! grep -q "$VERSION" <<<"$SECTION"; then
   echo "README release block does not contain version $VERSION"
   if [ "$UPDATE_README" -eq 1 ]; then
     echo "Updating README release block..."
@@ -104,7 +104,7 @@ popd > /dev/null
 if [ "$DRY_RUN" -eq 1 ]; then
   echo "DRY RUN: skipping zip content validation"
 else
-  if ! unzip -l "$TMP_ZIP" | awk '{print $4}' | grep -qx "manifest.json"; then
+  if ! grep -qx "manifest.json" < <(unzip -l "$TMP_ZIP" | awk '{print $4}'); then
     echo "ERROR: package does not contain manifest.json at root (zip structure incorrect)" >&2
     exit 1
   fi
@@ -132,7 +132,7 @@ else
   if [ $RC -ne 0 ]; then
     echo "Release creation failed: $CREATE_OUT" >&2
     # If failure due to immutable release, fallback to a new tag
-    if echo "$CREATE_OUT" | grep -qi "immutable" || echo "$CREATE_OUT" | grep -qi "Cannot upload assets"; then
+    if grep -qi "immutable" <<<"$CREATE_OUT" || grep -qi "Cannot upload assets" <<<"$CREATE_OUT"; then
       FALLBACK_TAG="${TAG}-rebuild-$(date +%s)"
       echo "Attempting fallback tag: $FALLBACK_TAG"
       run git tag -a "$FALLBACK_TAG" -m "$FALLBACK_TAG"
