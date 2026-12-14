@@ -8,6 +8,10 @@ import pytest_asyncio
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
 
+from custom_components.luxor_living.circuit_breaker import (
+    CircuitBreakerState,
+    get_rest_api_circuit_breaker,
+)
 from custom_components.luxor_living.rest_client import (
     AuthenticationError,
     BAOSRestClient,
@@ -67,6 +71,10 @@ async def tunneling_500(request):
 
 async def tunneling_200_json(request):
     return web.json_response({"enabled": True})
+
+
+async def tunneling_200_disabled(request):
+    return web.json_response({"enabled": False})
 
 
 async def tunneling_disable_fail(request):
@@ -316,6 +324,25 @@ class TestBAOSRestClientIntegration:
         result = await client.enable_tunneling()
         assert result is True
         assert client.tunneling_enabled is True
+
+    @pytest.mark.asyncio
+    async def test_enable_tunneling_200_disabled_raises(self):
+        app = web.Application()
+        app.router.add_put("/rest/device/authtunneling", tunneling_200_disabled)
+        tc = TestClient(TestServer(app))
+        await tc.start_server()
+        client = _authenticated_client(tc.server.host)
+        client._session = tc.session
+        client.base_url = f"http://{tc.server.host}:{tc.server.port}"
+        try:
+            with pytest.raises(TunnelingError, match="disabled"):
+                await client.enable_tunneling()
+        finally:
+            # global breaker: don't leak this deliberate failure into later tests
+            breaker = get_rest_api_circuit_breaker()
+            breaker._failure_count = 0
+            breaker._state = CircuitBreakerState.CLOSED
+            await tc.close()
 
     @pytest.mark.asyncio
     async def test_enable_tunneling_401_raises(self):

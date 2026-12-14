@@ -580,7 +580,7 @@ class LuxorKNXGateway:
         except Exception as err:  # diagnostic only, never raises to the caller
             _LOGGER.warning("IP1 slot status query failed (%s): %s", context, err)
 
-    async def _async_forced_refresh(self) -> bool:
+    async def _async_forced_refresh(self, skip_if_recovered_since: float | None = None) -> bool:
         """Proactive REST refresh regardless of xknx connection state.
 
         Used by both the periodic timer and the reconnect-failure watchdog.
@@ -595,6 +595,14 @@ class LuxorKNXGateway:
         if not self._rest_client or self.simulation_mode:
             return True  # nothing to refresh
         async with self._session_lock:
+            # Retry caller: _async_on_reconnect may have restored the session while
+            # we slept; cycling it again would drop the recovered tunnel.
+            if (
+                skip_if_recovered_since is not None
+                and self._last_refresh_at >= skip_if_recovered_since
+                and self._connected
+            ):
+                return True
             try:
                 await self._rest_client.logout()
                 await self._rest_client.login(self.username, self.password)
@@ -636,8 +644,9 @@ class LuxorKNXGateway:
         removed on success. Cancellation (teardown) ends the loop.
         """
         failures = 0
+        started = time.monotonic()
         try:
-            while not await self._async_forced_refresh():
+            while not await self._async_forced_refresh(started if failures else None):
                 failures += 1
                 if failures == REFRESH_REPAIR_THRESHOLD:
                     self._set_refresh_repair_issue(True)

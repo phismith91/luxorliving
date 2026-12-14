@@ -2267,3 +2267,32 @@ class TestRefreshRetryBackoff:
         ):
             ir_mock.async_create_issue.side_effect = RuntimeError("registry down")
             await gateway._async_refresh_until_success()  # must not raise
+
+    @pytest.mark.asyncio
+    async def test_retry_skips_cycle_when_reconnect_already_recovered(self, mock_hass):
+        """Reconnect restored the session during backoff: retry must not logout again."""
+        gateway = self._gateway(mock_hass)
+        gateway._connected = False
+        gateway._last_refresh_at = -30.0  # failed first attempt
+
+        async def reconnect_recovers(delay: float) -> None:
+            gateway._connected = True
+            gateway._last_refresh_at = time.monotonic()
+
+        original = gateway._async_forced_refresh
+        calls = {"n": 0}
+
+        async def first_fails(skip=None):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                return False
+            return await original(skip)
+
+        gateway._async_forced_refresh = first_fails
+        with (
+            patch("custom_components.luxor_living.knx_gateway.asyncio.sleep", reconnect_recovers),
+            patch("custom_components.luxor_living.knx_gateway.ir"),
+        ):
+            await gateway._async_refresh_until_success()
+
+        gateway._rest_client.logout.assert_not_called()

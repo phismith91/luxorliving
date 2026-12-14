@@ -278,6 +278,8 @@ class BAOSRestClient:
                 # With 200, verify from response body
                 data = await response.json()
                 self.tunneling_enabled = data.get("enabled", True)
+                if not self.tunneling_enabled:
+                    raise TunnelingError("Gateway answered 200 but reports tunneling disabled")
                 _LOGGER.debug("KNX Tunneling enabled successfully (200 OK)")
                 return True
 
