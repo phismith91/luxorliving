@@ -1,201 +1,201 @@
 {
  "1027-0": [
-  "binary_sensor:binary_sensor"
+  "binary_sensor:binary_sensor|Ch1|LUXORliving T2.1 Test|{\"DimmenRel\": 4096, \"OnOff\": 4097, \"status@OnOff\": 4098}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "1027-1": [
-  "binary_sensor:binary_sensor"
+  "binary_sensor:binary_sensor|Ch1|LUXORliving T2.1 Test|{\"OnOff\": 4096}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "1027-2": [
-  "binary_sensor:binary_sensor"
+  "binary_sensor:binary_sensor|Ch1|LUXORliving T2.1 Test|{\"OnOff\": 4096, \"status@OnOff\": 4097}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "1029-0": [
-  "binary_sensor:binary_sensor"
+  "binary_sensor:binary_sensor|Ch1|LUXORliving T4.1 Test|{\"DimmenRel\": 4096, \"OnOff\": 4097, \"status@OnOff\": 4098}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "1029-1": [
-  "binary_sensor:binary_sensor"
+  "binary_sensor:binary_sensor|Ch1|LUXORliving T4.1 Test|{\"OnOff\": 4096, \"status@OnOff\": 4097}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "1044-0": [
-  "binary_sensor:binary_sensor"
+  "binary_sensor:binary_sensor|Ch1|unknown Test|{\"DimmenRel\": 4096, \"OnOff\": 4097, \"status@OnOff\": 4098}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "1044-1": [
-  "binary_sensor:binary_sensor"
+  "binary_sensor:binary_sensor|Ch1|unknown Test|{\"OnOff\": 4096, \"status@OnOff\": 4097}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "1048-0": [
-  "binary_sensor:binary_sensor"
+  "binary_sensor:binary_sensor|Ch1|LUXORliving iON8 Test|{\"DimmenRel\": 4096, \"OnOff\": 4097, \"Status%\": 4098, \"status@OnOff\": 4099}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "1048-1": [
-  "binary_sensor:binary_sensor"
+  "binary_sensor:binary_sensor|Ch1|LUXORliving iON8 Test|{\"OnOff\": 4096}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "1048-2": [
-  "binary_sensor:binary_sensor"
+  "binary_sensor:binary_sensor|Ch1|LUXORliving iON8 Test|{\"OnOff\": 4096, \"status@OnOff\": 4097}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "1048-3": [],
  "1048-4": [],
  "1048-5": [
-  "climate:climate"
+  "climate:climate|Ch1|LUXORliving iON8 Test|{\"Istwert\": 4096, \"Sollwert\": 4097, \"UmschaltenHeitzenK\\u00fchlen\": 4098, \"status@Sollwert\": 4099}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "1048-6": [
-  "climate:climate"
+  "climate:climate|Ch1|LUXORliving iON8 Test|{\"Istwert\": 4096, \"Sollwert\": 4097, \"status@Sollwert\": 4098}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "18434-0": [
-  "binary_sensor:binary_sensor"
+  "binary_sensor:binary_sensor|Ch1|LUXORliving T2 Test|{\"OnOff\": 4096, \"status@OnOff\": 4097}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "18434-1": [],
  "18436-0": [
-  "binary_sensor:binary_sensor"
+  "binary_sensor:binary_sensor|Ch1|LUXORliving T4 Test|{\"OnOff\": 4096, \"status@OnOff\": 4097}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "18436-1": [],
  "18440-0": [
-  "binary_sensor:binary_sensor"
+  "binary_sensor:binary_sensor|Ch1|LUXORliving T8 Test|{\"DimmenRel\": 4096, \"OnOff\": 4097, \"status@OnOff\": 4098}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "18440-1": [
-  "binary_sensor:binary_sensor"
+  "binary_sensor:binary_sensor|Ch1|LUXORliving T8 Test|{\"OnOff\": 4096}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "18440-2": [
-  "binary_sensor:binary_sensor"
+  "binary_sensor:binary_sensor|Ch1|LUXORliving T8 Test|{\"OnOff\": 4096, \"status@OnOff\": 4097}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "18440-3": [],
  "18468-0": [
-  "light:light"
+  "light:light|Ch1|LUXORliving S4 Test|{\"OnOff\": 4096, \"Panik\": 4097, \"StatusOnOff\": 4098, \"ZentralAus\": 4099}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18472-0": [
-  "light:light"
+  "light:light|Ch1|LUXORliving S8 Test|{\"OnOff\": 4096, \"Panik\": 4097, \"StatusOnOff\": 4098, \"ZentralAus\": 4099}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18472-1": [
-  "light:light"
+  "light:light|Ch1|LUXORliving S8 Test|{\"OnOff\": 4096, \"Panik\": 4097, \"StatusOnOff\": 4098, \"ZentralAus\": 4099, \"group@{28510a57-03fa-4c31-a06e-964de83d43d2}/OnOff\": 4100}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18472-2": [
-  "light:light"
+  "light:light|Ch1|LUXORliving S8 Test|{\"OnOff\": 4096, \"Panik\": 4097, \"StatusOnOff\": 4098, \"ZentralAus\": 4099, \"group@{3ae237e1-1418-4056-b7d4-446209490ae0}/OnOff\": 4100}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18473-0": [
-  "light:light"
+  "light:light|Ch1|LUXORliving S16 Test|{\"OnOff\": 4096, \"Panik\": 4097, \"StatusOnOff\": 4098, \"ZentralAus\": 4099}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18473-1": [
-  "light:light"
+  "light:light|Ch1|LUXORliving S16 Test|{\"OnOff\": 4096, \"Panik\": 4097, \"StatusOnOff\": 4098, \"ZentralAus\": 4099, \"group@{28510a57-03fa-4c31-a06e-964de83d43d2}/OnOff\": 4100}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18473-2": [
-  "light:light"
+  "light:light|Ch1|LUXORliving S16 Test|{\"OnOff\": 4096, \"Panik\": 4097, \"StatusOnOff\": 4098, \"ZentralAus\": 4099, \"group@{3ae237e1-1418-4056-b7d4-446209490ae0}/OnOff\": 4100}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18473-3": [
-  "light:light"
+  "light:light|Ch1|LUXORliving S16 Test|{\"OnOff\": 4096, \"Panik\": 4097, \"StatusOnOff\": 4098, \"ZentralAus\": 4099, \"group@{79fc8bda-68db-42c1-bf1e-e65dcdefa383}/OnOff\": 4100}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18473-4": [
-  "light:light"
+  "light:light|Ch1|LUXORliving S16 Test|{\"OnOff\": 4096, \"Panik\": 4097, \"StatusOnOff\": 4098, \"ZentralAus\": 4099, \"group@{913ce458-a4cd-4293-8ed9-71bcb78880a3}/OnOff\": 4100}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18473-5": [
-  "light:light"
+  "light:light|Ch1|LUXORliving S16 Test|{\"OnOff\": 4096, \"Panik\": 4097, \"StatusOnOff\": 4098, \"ZentralAus\": 4099, \"group@{94c66a36-e718-4cdb-9f30-b6a2858d4f98}/OnOff\": 4100}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18473-6": [
-  "light:light"
+  "light:light|Ch1|LUXORliving S16 Test|{\"OnOff\": 4096, \"Panik\": 4097, \"StatusOnOff\": 4098, \"ZentralAus\": 4099, \"group@{d5293728-c4b2-455e-9422-08c715f5e68a}/OnOff\": 4100}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18473-7": [
-  "light:light"
+  "light:light|Ch1|LUXORliving S16 Test|{\"OnOff\": 4096, \"Panik\": 4097, \"StatusOnOff\": 4098, \"ZentralAus\": 4099, \"group@{eb94e61c-75ae-4776-befb-4ab6602717e6}/OnOff\": 4100}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18485-0": [
-  "binary_sensor:motion"
+  "binary_sensor:motion|Ch1|LUXORliving BI360 Test|{\"Dimmen%\": 4096, \"MasterSlave\": 4097, \"OnOff\": 4098, \"SchaltenOnOff\": 4099}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "18485-1": [
-  "binary_sensor:motion"
+  "binary_sensor:motion|Ch1|LUXORliving BI360 Test|{\"MasterSlave\": 4096, \"OnOff\": 4097, \"SchaltenOnOff\": 4098}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "18486-0": [
-  "binary_sensor:binary_sensor"
+  "binary_sensor:binary_sensor|Ch1|LUXORliving B6 Test|{\"OnOff\": 4096}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "18486-1": [
-  "binary_sensor:binary_sensor"
+  "binary_sensor:binary_sensor|Ch1|LUXORliving B6 Test|{\"OnOff\": 4096, \"status@OnOff\": 4097}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "18498-0": [
-  "climate:climate"
+  "climate:climate|Ch1|LUXORliving E1 Test|{\"Fu\\u00dfbodenisttemperatur\": 4096, \"Istwert\": 4097, \"Sollwert\": 4098, \"StatusSollwert\": 4099, \"Stellgr\\u00f6sse\": 4100, \"WindowContact\": 4101}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18502-0": [
-  "climate:climate"
+  "climate:climate|Ch1|LUXORliving H6 Test|{\"Istwert\": 4096, \"Sollwert\": 4097, \"StatusSollwert\": 4098, \"Stellgr\\u00f6sse\": 4099, \"UmschaltenHeitzenK\\u00fchlen\": 4100, \"WindowContact\": 4101}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18502-1": [
-  "climate:climate"
+  "climate:climate|Ch1|LUXORliving H6 Test|{\"Istwert\": 4096, \"Sollwert\": 4097, \"StatusSollwert\": 4098, \"Stellgr\\u00f6sse\": 4099, \"UmschaltenHeitzenK\\u00fchlen\": 4100, \"WindowContact\": 4101, \"group@{4d5f0297-71b7-4a52-a8e2-ef03f2f76fbc}/Istwert\": 4102}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18502-2": [
-  "climate:climate"
+  "climate:climate|Ch1|LUXORliving H6 Test|{\"Istwert\": 4096, \"Sollwert\": 4097, \"StatusSollwert\": 4098, \"Stellgr\\u00f6sse\": 4099, \"UmschaltenHeitzenK\\u00fchlen\": 4100, \"WindowContact\": 4101, \"group@{8c76ad22-0000-4a80-924c-fd1473a15b2a}/Istwert\": 4102}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18502-3": [
-  "climate:climate"
+  "climate:climate|Ch1|LUXORliving H6 Test|{\"Istwert\": 4096, \"Sollwert\": 4097, \"StatusSollwert\": 4098, \"Stellgr\\u00f6sse\": 4099, \"UmschaltenHeitzenK\\u00fchlen\": 4100, \"WindowContact\": 4101, \"group@{d58ae196-330b-4c6d-806e-445410d2c835}/Istwert\": 4102}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18512-0": [
-  "binary_sensor:motion"
+  "binary_sensor:motion|Ch1|LUXORliving BI180 Test|{\"Dimmen%\": 4096, \"MasterSlave\": 4097, \"OnOff\": 4098, \"SchaltenOnOff\": 4099, \"status@OnOff\": 4100}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "18512-1": [],
  "18512-2": [
-  "binary_sensor:motion"
+  "binary_sensor:motion|Ch1|LUXORliving BI180 Test|{\"MasterSlave\": 4096, \"OnOff\": 4097, \"SchaltenOnOff\": 4098, \"status@OnOff\": 4099}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "18514-0": [
-  "light:light"
+  "light:light|Ch1|LUXORliving S1 Test|{\"OnOff\": 4096, \"Panik\": 4097, \"StatusOnOff\": 4098, \"ZentralAus\": 4099}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18514-1": [],
  "18514-2": [
-  "binary_sensor:binary_sensor"
+  "binary_sensor:binary_sensor|Ch1|LUXORliving S1 Test|{\"OnOff\": 4096, \"status@OnOff\": 4097}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "18516-0": [
-  "cover:cover"
+  "cover:cover|Ch1|LUXORliving J4 Test|{\"H\\u00f6he%\": 4096, \"Lamelle%\": 4097, \"Panik\": 4098, \"SicherheitFrost\": 4099, \"SicherheitRegen\": 4100, \"SicherheitWind1\": 4101, \"SicherheitWind2\": 4102, \"StatusH\\u00f6he%\": 4103, \"StatusLamelle%\": 4104, \"StepStop\": 4105, \"UpDown\": 4106, \"WindowContact\": 4107}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18516-1": [
-  "cover:cover"
+  "cover:cover|Ch1|LUXORliving J4 Test|{\"H\\u00f6he%\": 4096, \"Lamelle%\": 4097, \"Panik\": 4098, \"SicherheitFrost\": 4099, \"SicherheitRegen\": 4100, \"SicherheitWind1\": 4101, \"SicherheitWind2\": 4102, \"StatusH\\u00f6he%\": 4103, \"StatusLamelle%\": 4104, \"StepStop\": 4105, \"UpDown\": 4106, \"WindowContact\": 4107, \"group@{5d8efb36-38c8-4b23-a549-e02940dda3ce}/H\\u00f6he%\": 4108, \"group@{5d8efb36-38c8-4b23-a549-e02940dda3ce}/Lamelle%\": 4109}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18516-2": [
-  "cover:cover"
+  "cover:cover|Ch1|LUXORliving J4 Test|{\"H\\u00f6he%\": 4096, \"Lamelle%\": 4097, \"Panik\": 4098, \"SicherheitFrost\": 4099, \"SicherheitRegen\": 4100, \"SicherheitWind1\": 4101, \"SicherheitWind2\": 4102, \"StatusH\\u00f6he%\": 4103, \"StatusLamelle%\": 4104, \"StepStop\": 4105, \"UpDown\": 4106, \"WindowContact\": 4107, \"group@{6b484f32-a122-49b3-80ff-a7cd6023e7e9}/StepStop\": 4108, \"group@{6b484f32-a122-49b3-80ff-a7cd6023e7e9}/UpDown\": 4109}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18516-3": [
-  "cover:cover"
+  "cover:cover|Ch1|LUXORliving J4 Test|{\"H\\u00f6he%\": 4096, \"Lamelle%\": 4097, \"Panik\": 4098, \"SicherheitFrost\": 4099, \"SicherheitRegen\": 4100, \"SicherheitWind1\": 4101, \"SicherheitWind2\": 4102, \"StatusH\\u00f6he%\": 4103, \"StatusLamelle%\": 4104, \"StepStop\": 4105, \"UpDown\": 4106, \"WindowContact\": 4107, \"group@{9e688f24-eac4-4b2b-a457-6076f9b85286}/H\\u00f6he%\": 4108, \"group@{9e688f24-eac4-4b2b-a457-6076f9b85286}/Lamelle%\": 4109}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18516-4": [
-  "cover:cover"
+  "cover:cover|Ch1|LUXORliving J4 Test|{\"H\\u00f6he%\": 4096, \"Lamelle%\": 4097, \"Panik\": 4098, \"SicherheitFrost\": 4099, \"SicherheitRegen\": 4100, \"SicherheitWind1\": 4101, \"SicherheitWind2\": 4102, \"StatusH\\u00f6he%\": 4103, \"StatusLamelle%\": 4104, \"StepStop\": 4105, \"UpDown\": 4106, \"WindowContact\": 4107, \"group@{bee54e32-aa70-4b4f-8c10-7817b5cfb829}/StepStop\": 4108, \"group@{bee54e32-aa70-4b4f-8c10-7817b5cfb829}/UpDown\": 4109}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18517-0": [
-  "cover:cover"
+  "cover:cover|Ch1|LUXORliving J1 Test|{\"H\\u00f6he%\": 4096, \"Lamelle%\": 4097, \"Panik\": 4098, \"SicherheitFrost\": 4099, \"SicherheitRegen\": 4100, \"SicherheitWind1\": 4101, \"SicherheitWind2\": 4102, \"StatusH\\u00f6he%\": 4103, \"StatusLamelle%\": 4104, \"StepStop\": 4105, \"UpDown\": 4106, \"WindowContact\": 4107}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18517-1": [
-  "cover:cover"
+  "cover:cover|Ch1|LUXORliving J1 Test|{\"H\\u00f6he%\": 4096, \"Lamelle%\": 4097, \"Panik\": 4098, \"SicherheitFrost\": 4099, \"SicherheitRegen\": 4100, \"SicherheitWind1\": 4101, \"SicherheitWind2\": 4102, \"StatusH\\u00f6he%\": 4103, \"StatusLamelle%\": 4104, \"StepStop\": 4105, \"UpDown\": 4106, \"WindowContact\": 4107, \"group@{5d8efb36-38c8-4b23-a549-e02940dda3ce}/H\\u00f6he%\": 4108, \"group@{5d8efb36-38c8-4b23-a549-e02940dda3ce}/Lamelle%\": 4109}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18517-2": [
-  "cover:cover"
+  "cover:cover|Ch1|LUXORliving J1 Test|{\"H\\u00f6he%\": 4096, \"Lamelle%\": 4097, \"Panik\": 4098, \"SicherheitFrost\": 4099, \"SicherheitRegen\": 4100, \"SicherheitWind1\": 4101, \"SicherheitWind2\": 4102, \"StatusH\\u00f6he%\": 4103, \"StatusLamelle%\": 4104, \"StepStop\": 4105, \"UpDown\": 4106, \"WindowContact\": 4107, \"group@{9e688f24-eac4-4b2b-a457-6076f9b85286}/H\\u00f6he%\": 4108, \"group@{9e688f24-eac4-4b2b-a457-6076f9b85286}/Lamelle%\": 4109}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18517-3": [
-  "cover:cover"
+  "cover:cover|Ch1|LUXORliving J1 Test|{\"H\\u00f6he%\": 4096, \"Lamelle%\": 4097, \"Panik\": 4098, \"SicherheitFrost\": 4099, \"SicherheitRegen\": 4100, \"SicherheitWind1\": 4101, \"SicherheitWind2\": 4102, \"StatusH\\u00f6he%\": 4103, \"StatusLamelle%\": 4104, \"StepStop\": 4105, \"UpDown\": 4106, \"WindowContact\": 4107, \"group@{a046525c-e784-4fc7-a5bd-2288e1b86f67}/H\\u00f6he%\": 4108, \"group@{a046525c-e784-4fc7-a5bd-2288e1b86f67}/Lamelle%\": 4109, \"group@{b7d53f8e-2573-490b-8e6b-7f4143cd737c}/StepStop\": 4110, \"group@{b7d53f8e-2573-490b-8e6b-7f4143cd737c}/UpDown\": 4111}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18517-4": [
-  "cover:cover"
+  "cover:cover|Ch1|LUXORliving J1 Test|{\"H\\u00f6he%\": 4096, \"Lamelle%\": 4097, \"Panik\": 4098, \"SicherheitFrost\": 4099, \"SicherheitRegen\": 4100, \"SicherheitWind1\": 4101, \"SicherheitWind2\": 4102, \"StatusH\\u00f6he%\": 4103, \"StatusLamelle%\": 4104, \"StepStop\": 4105, \"UpDown\": 4106, \"WindowContact\": 4107, \"group@{a2b5f587-4544-43f8-ab88-8bc33260f7ed}/H\\u00f6he%\": 4108, \"group@{a2b5f587-4544-43f8-ab88-8bc33260f7ed}/Lamelle%\": 4109}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18517-5": [],
  "18520-0": [
-  "cover:cover"
+  "cover:cover|Ch1|LUXORliving J8 Test|{\"H\\u00f6he%\": 4096, \"Lamelle%\": 4097, \"Panik\": 4098, \"SicherheitFrost\": 4099, \"SicherheitRegen\": 4100, \"SicherheitWind1\": 4101, \"SicherheitWind2\": 4102, \"StatusH\\u00f6he%\": 4103, \"StatusLamelle%\": 4104, \"StepStop\": 4105, \"UpDown\": 4106, \"WindowContact\": 4107}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18520-1": [
-  "cover:cover"
+  "cover:cover|Ch1|LUXORliving J8 Test|{\"H\\u00f6he%\": 4096, \"Lamelle%\": 4097, \"Panik\": 4098, \"SicherheitFrost\": 4099, \"SicherheitRegen\": 4100, \"SicherheitWind1\": 4101, \"SicherheitWind2\": 4102, \"StatusH\\u00f6he%\": 4103, \"StatusLamelle%\": 4104, \"StepStop\": 4105, \"UpDown\": 4106, \"WindowContact\": 4107, \"group@{5d8efb36-38c8-4b23-a549-e02940dda3ce}/H\\u00f6he%\": 4108, \"group@{5d8efb36-38c8-4b23-a549-e02940dda3ce}/Lamelle%\": 4109}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18520-2": [
-  "cover:cover"
+  "cover:cover|Ch1|LUXORliving J8 Test|{\"H\\u00f6he%\": 4096, \"Lamelle%\": 4097, \"Panik\": 4098, \"SicherheitFrost\": 4099, \"SicherheitRegen\": 4100, \"SicherheitWind1\": 4101, \"SicherheitWind2\": 4102, \"StatusH\\u00f6he%\": 4103, \"StatusLamelle%\": 4104, \"StepStop\": 4105, \"UpDown\": 4106, \"WindowContact\": 4107, \"group@{6b484f32-a122-49b3-80ff-a7cd6023e7e9}/StepStop\": 4108, \"group@{6b484f32-a122-49b3-80ff-a7cd6023e7e9}/UpDown\": 4109}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18520-3": [
-  "cover:cover"
+  "cover:cover|Ch1|LUXORliving J8 Test|{\"H\\u00f6he%\": 4096, \"Lamelle%\": 4097, \"Panik\": 4098, \"SicherheitFrost\": 4099, \"SicherheitRegen\": 4100, \"SicherheitWind1\": 4101, \"SicherheitWind2\": 4102, \"StatusH\\u00f6he%\": 4103, \"StatusLamelle%\": 4104, \"StepStop\": 4105, \"UpDown\": 4106, \"WindowContact\": 4107, \"group@{6b484f32-a122-49b3-80ff-a7cd6023e7e9}/StepStop\": 4108, \"group@{6b484f32-a122-49b3-80ff-a7cd6023e7e9}/UpDown\": 4109, \"group@{9e688f24-eac4-4b2b-a457-6076f9b85286}/H\\u00f6he%\": 4110, \"group@{9e688f24-eac4-4b2b-a457-6076f9b85286}/Lamelle%\": 4111}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18520-4": [
-  "cover:cover"
+  "cover:cover|Ch1|LUXORliving J8 Test|{\"H\\u00f6he%\": 4096, \"Lamelle%\": 4097, \"Panik\": 4098, \"SicherheitFrost\": 4099, \"SicherheitRegen\": 4100, \"SicherheitWind1\": 4101, \"SicherheitWind2\": 4102, \"StatusH\\u00f6he%\": 4103, \"StatusLamelle%\": 4104, \"StepStop\": 4105, \"UpDown\": 4106, \"WindowContact\": 4107, \"group@{9e688f24-eac4-4b2b-a457-6076f9b85286}/H\\u00f6he%\": 4108, \"group@{9e688f24-eac4-4b2b-a457-6076f9b85286}/Lamelle%\": 4109}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18520-5": [
-  "cover:cover"
+  "cover:cover|Ch1|LUXORliving J8 Test|{\"H\\u00f6he%\": 4096, \"Lamelle%\": 4097, \"Panik\": 4098, \"SicherheitFrost\": 4099, \"SicherheitRegen\": 4100, \"SicherheitWind1\": 4101, \"SicherheitWind2\": 4102, \"StatusH\\u00f6he%\": 4103, \"StatusLamelle%\": 4104, \"StepStop\": 4105, \"UpDown\": 4106, \"WindowContact\": 4107, \"group@{d98972d5-6376-405f-a50a-cb40495da739}/StepStop\": 4108, \"group@{d98972d5-6376-405f-a50a-cb40495da739}/UpDown\": 4109}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18546-0": [
-  "light:dimmable_light"
+  "light:dimmable_light|Ch1|LUXORliving D2 Test|{\"Dimmen%\": 4096, \"DimmenRel\": 4097, \"Dimmwertbegrenzung\": 4098, \"Panik\": 4099, \"SchaltenOnOff\": 4100, \"Status%\": 4101, \"StatusOnOff\": 4102, \"ZentralAus\": 4103}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18548-0": [
-  "light:dimmable_light"
+  "light:dimmable_light|Ch1|LUXORliving D4 Test|{\"Dimmen%\": 4096, \"DimmenRel\": 4097, \"Dimmwertbegrenzung\": 4098, \"Panik\": 4099, \"SchaltenOnOff\": 4100, \"Status%\": 4101, \"StatusOnOff\": 4102, \"ZentralAus\": 4103}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
  ],
  "18577-0": [
-  "binary_sensor:binary_sensor"
+  "binary_sensor:binary_sensor|Ch1|LUXORliving R718 Test|{\"DimmenRel\": 4096, \"OnOff\": 4097, \"status@OnOff\": 4098}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "18577-1": [],
  "18577-2": [
-  "climate:climate"
+  "climate:climate|Ch1|LUXORliving R718 Test|{\"Istwert\": 4096, \"Sollwert\": 4097, \"UmschaltenHeitzenK\\u00fchlen\": 4098, \"status@Sollwert\": 4099}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "18577-3": [
-  "binary_sensor:binary_sensor"
+  "binary_sensor:binary_sensor|Ch1|LUXORliving R718 Test|{\"OnOff\": 4096, \"status@OnOff\": 4097}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
  ],
  "18577-4": []
 }

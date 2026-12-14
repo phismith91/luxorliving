@@ -53,7 +53,13 @@ async def _entities(tmp_path: Path, dev: dict, shape: dict) -> list[str]:
     project = await LXPParser(path).parse()
     mapper = EntityMapper(project)
     return sorted(
-        f"{e.platform.value}:{e.entity_type}" for e in mapper.entities if e.entity_type != "health"
+        (
+            f"{e.platform.value}:{e.entity_type}|{e.name}|{e.device_name}|"
+            f"{json.dumps(e.datapoints, sort_keys=True)}|"
+            f"{json.dumps(e.attributes, sort_keys=True, default=str)}"
+        )
+        for e in mapper.entities
+        if e.entity_type != "health"
     )
 
 
