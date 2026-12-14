@@ -17,14 +17,18 @@
 
 ## Decision
 
-Name check only, no role-based detection: the M140 / M130 products carry these roles, and a role-based check would also catch channels of other devices that happen to share a role name. Smallest change that fixes the report.
+Detect by `LXPDevice.app_id`, not by name. The LXP carries `appId="18585"` for the M140; the Theben KNX database (ETS5 V2.23) defines application number 18585 as `LUXORliving M140` for both order numbers 4800490 and 4800493 (24 V). The name `M140 Nr.<n>` is user-editable, the app id is not. The existing name check (`wetterstation`) stays as a fallback for projects where the device was renamed and the app id is unknown to us.
+
+This is the first use of the app id from issue #131 ("match `appId` against the catalog instead of heuristics"), kept to one constant: `WEATHER_STATION_APP_IDS = {"18585"}`.
+
+`M130` (application number 1170) is deliberately not in the set: it is the weather central, and whether its LXP exports the same roles is unverified. Add `"1170"` once a real M130 LXP confirms the roles.
 
 No override section. #254 (per-channel platform override) is a separate feature; this bug does not need it. After this fix the reporter can delete the override file.
 
 ## Review Focus
 
-- Device name `m140 nr.1` (lowercase) is still detected. Test: `test_m140_name_is_case_insensitive`.
-- A device whose name only contains `M140` in the middle (for example `Raum M140X`) is not hijacked. Test: `test_name_containing_m140_elsewhere_is_not_weather_station`.
+- A device renamed by the user (`Dachstation`) with `app_id="18585"` is still detected. Test: `test_weather_station_detected_by_app_id_despite_rename`.
+- A device named `M140 Nr.1` with a different app id is not hijacked. Test: `test_m140_name_with_other_app_id_is_not_weather_station`.
 - Several channels sharing the same addresses create each entity once. Test: `test_m140_shared_addresses_create_one_entity_each`.
 - A non-weather sensor channel (`OnOff` only) on the M140 device creates no weather entity. Test: `test_m140_onoff_only_channel_creates_nothing`.
 
@@ -36,12 +40,12 @@ No override section. #254 (per-channel platform override) is a separate feature;
 - Modify: `CHANGELOG.md` (`[Unreleased]`)
 
 **Interfaces:**
-- Produces: `EntityMapper._is_weather_station(device: LXPDevice) -> bool`, true if the lowercased name contains `wetterstation` or starts with `m140` (covers `M140 24V`) or `m130` (same measured values, same roles expected; harmless if not, since only roles present in the sensor are mapped).
+- Produces: `WEATHER_STATION_APP_IDS = frozenset({"18585"})` in `entity_mapper.py` and `EntityMapper._is_weather_station(device: LXPDevice) -> bool`, true if `device.app_id in WEATHER_STATION_APP_IDS` or the lowercased name contains `wetterstation`.
 
 - [ ] **Step 1: Write the failing tests** in `TestWetterstationMapping`, using the existing `_device`, `_sensor`, `_datapoint`, `_mapper` helpers:
   - `test_m140_device_maps_wind_and_rain`: device `"M140 Nr.36"`, one sensor with `Windgeschwindigkeit` and `Regen`. Assert one `SENSOR` with `attributes["unit_of_measurement"] == "km/h"` and one `BINARY_SENSOR` with `entity_type == "regen"`.
   - The four Review Focus tests above.
-- [ ] **Step 2: Run** `python -m pytest tests/test_entity_mapper_extended.py -k "m140" -v`. Expected: the first, second-to-last and third tests fail; the `Raum M140X` and `OnOff` tests already pass.
+- [ ] **Step 2: Run** `python -m pytest tests/test_entity_mapper_extended.py -k "m140" -v`. Expected: the rename and M140 mapping tests fail; the other-app-id and `OnOff` tests already pass.
 - [ ] **Step 3: Implement** `_is_weather_station` and call it in `_map_sensor` in place of the inline check.
 - [ ] **Step 4: Run** `python -m pytest tests -q -p no:cacheprovider`. Expected: only the known `test_push_client` teardown error remains.
 - [ ] **Step 5: Changelog entry** under `[Unreleased]`: weather station `M140` is now imported automatically; users who added it by hand through the overrides file or template sensors can remove those, and have to switch dashboards and automations to the new entities.
