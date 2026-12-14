@@ -13,9 +13,11 @@
 3. The skipped path would give: wind in `km/h` (`ROLE_TO_UNIT["Windgeschwindigkeit"]`), rain as `binary_sensor`, correct German roles. The reporter's override file used `WindSpeed` / `OnOff`, which yield `m/s` and a `sensor`.
 4. Every sensor channel of the device repeats the same wind/rain/brightness addresses. `_map_wetterstation_sensor` already dedupes by `unique_id = f"{device.id}_{addr}"`.
 
+5. Product catalog (Theben 2026): `LUXORliving M140` (4800490, 110-230 V) and `M140 24V` (4800493) are the weather station: wind, rain, temperature, 3 brightness sensors. `M130` (4800492) is the weather *central*: it evaluates the same values (wind, rain, temperature, brightness in 3 directions) from the separate sensor `M100` (4800491). The M100 itself does not talk KNX, the M130 does. Whether the M130 exports the same LXP roles is unverified.
+
 ## Decision
 
-Name check only, no role-based detection: `M140` is the one product that has these roles, and a role-based check would also catch channels of other devices that happen to share a role name. Smallest change that fixes the report.
+Name check only, no role-based detection: the M140 / M130 products carry these roles, and a role-based check would also catch channels of other devices that happen to share a role name. Smallest change that fixes the report.
 
 No override section. #254 (per-channel platform override) is a separate feature; this bug does not need it. After this fix the reporter can delete the override file.
 
@@ -34,7 +36,7 @@ No override section. #254 (per-channel platform override) is a separate feature;
 - Modify: `CHANGELOG.md` (`[Unreleased]`)
 
 **Interfaces:**
-- Produces: `EntityMapper._is_weather_station(device: LXPDevice) -> bool`, true if the lowercased name contains `wetterstation` or starts with `m140`.
+- Produces: `EntityMapper._is_weather_station(device: LXPDevice) -> bool`, true if the lowercased name contains `wetterstation` or starts with `m140` (covers `M140 24V`) or `m130` (same measured values, same roles expected; harmless if not, since only roles present in the sensor are mapped).
 
 - [ ] **Step 1: Write the failing tests** in `TestWetterstationMapping`, using the existing `_device`, `_sensor`, `_datapoint`, `_mapper` helpers:
   - `test_m140_device_maps_wind_and_rain`: device `"M140 Nr.36"`, one sensor with `Windgeschwindigkeit` and `Regen`. Assert one `SENSOR` with `attributes["unit_of_measurement"] == "km/h"` and one `BINARY_SENSOR` with `entity_type == "regen"`.
