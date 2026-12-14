@@ -59,16 +59,17 @@ Defined in `.github/copilot/agent_*.md` — read these when working in their are
 
 ## Local-only Files in `docs/`
 
-Some files in `docs/` exist only on the maintainer's machine and must never be
-committed, pushed or quoted in public issues and PRs:
+Rule: ignore only what is not meant for the public. Facts are public, source
+files are not always.
 
-- Vendor material: Theben product catalog, `LUXORliving_API_Dokumentation.pdf`,
-  the ETS5 KNX database folder (`o25201v53_*`, `.knxprod`). Useful as a source
-  for product names, order numbers and datapoint roles (state facts, don't copy
-  the documents).
-- Support material from users: mails (`.eml`), `.lxp` project files, override and
-  template YAML examples. They contain personal data. In issues, describe the
-  problem without names or mail text.
+- **Never public (personal data):** user mails (`.eml`), `.lxp` project files,
+  override and template YAML examples from support cases. In issues and PRs,
+  describe the problem without names or mail text.
+- **Local source material (copyright):** Theben product catalog,
+  `LUXORliving_API_Dokumentation.pdf`, the ETS5 KNX database folder
+  (`o25201v53_*`, `.knxprod`). Do not commit the files. The facts in them
+  (product names, order numbers, datapoint roles) are relevant: write those
+  into public docs, tests and plans in your own words.
 
 `*.lxp` and `docs/*.pdf` are in `.gitignore`; the rest is excluded locally via
 `.git/info/exclude`. Never stage with `git add docs/` or `git add -A`.
