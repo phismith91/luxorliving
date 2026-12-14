@@ -49,9 +49,12 @@ def _sensor(name: str, channel: int, datapoints: list, sensor_type: int = 0) -> 
     return s
 
 
-def _device(name: str, actuators=None, sensors=None, device_id="dev_001") -> LXPDevice:
+def _device(
+    name: str, actuators=None, sensors=None, device_id="dev_001", app_id: str = ""
+) -> LXPDevice:
     d = MagicMock(spec=LXPDevice)
     d.name = name
+    d.app_id = app_id
     d.id = device_id
     d.address = "1.1.1"
     d.serial_number = "SN123"
@@ -286,6 +289,58 @@ class TestWetterstationMapping:
         # Should only have one entity for that address
         uids = [e.unique_id for e in sensors]
         assert len(uids) == len(set(uids))
+
+    def test_m140_device_maps_wind_and_rain(self):
+        """#258: the M140 keeps its product name in the LXP, not 'Wetterstation'."""
+        sensor = _sensor(
+            "M140 Nr.36 C1",
+            0,
+            [_datapoint("Windgeschwindigkeit", 10241), _datapoint("Regen", 10952)],
+        )
+        device = _device("M140 Nr.36", sensors=[sensor], app_id="18585")
+        mapper = _mapper([device])
+        wind = mapper.get_entities_by_platform(Platform.SENSOR)
+        rain = mapper.get_entities_by_platform(Platform.BINARY_SENSOR)
+        assert [e.attributes["unit_of_measurement"] for e in wind] == ["km/h"]
+        assert [e.entity_type for e in rain if e.entity_type != "health"] == ["regen"]
+
+    def test_weather_station_detected_by_app_id_despite_rename(self):
+        sensor = _sensor("C1", 0, [_datapoint("Temperatur", 10242)])
+        device = _device("Dachstation", sensors=[sensor], app_id="18585")
+        mapper = _mapper([device])
+        assert len(mapper.get_entities_by_platform(Platform.SENSOR)) == 1
+
+    def test_m140_name_with_other_app_id_is_not_weather_station(self):
+        sensor = _sensor("C1", 0, [_datapoint("Temperatur", 10242)])
+        device = _device("M140 Nr.1", sensors=[sensor], app_id="99999")
+        mapper = _mapper([device])
+        assert mapper.get_entities_by_platform(Platform.SENSOR) == []
+
+    def test_m140_shared_addresses_create_one_entity_each(self):
+        """Every channel of the M140 repeats the same wind/rain addresses."""
+        sensors = [
+            _sensor(
+                f"C{i}",
+                i,
+                [_datapoint("Windgeschwindigkeit", 10241), _datapoint("Regen", 10952)],
+            )
+            for i in range(3)
+        ]
+        device = _device("M140 Nr.36", sensors=sensors, app_id="18585")
+        mapper = _mapper([device])
+        assert len(mapper.get_entities_by_platform(Platform.SENSOR)) == 1
+        rain = [
+            e
+            for e in mapper.get_entities_by_platform(Platform.BINARY_SENSOR)
+            if e.entity_type != "health"
+        ]
+        assert len(rain) == 1
+
+    def test_m140_onoff_only_channel_creates_nothing(self):
+        sensor = _sensor("Morgens AUS", 3, [_datapoint("OnOff", 10746)])
+        device = _device("M140 Nr.36", sensors=[sensor], app_id="18585")
+        mapper = _mapper([device])
+        assert [e for e in mapper.entities if e.entity_type != "health"] == []
 
     def test_maps_multiple_wetterstation_roles(self):
         roles = ["Temperatur", "Windgeschwindigkeit", "HelligkeitMitte"]

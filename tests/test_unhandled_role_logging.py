@@ -57,6 +57,7 @@ def _sensor(name: str, datapoints: list) -> LXPSensor:
 def _device(actuators=None, sensors=None) -> LXPDevice:
     d = MagicMock(spec=LXPDevice)
     d.name = "TestDevice"
+    d.app_id = ""
     d.id = "dev_test"
     d.address = "1.1.1"
     d.serial_number = "SN0"
