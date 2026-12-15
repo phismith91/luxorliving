@@ -144,7 +144,7 @@ class BAOSRestClient:
         try:
             async with self._session.post(url, json=payload, timeout=self._timeout) as response:
                 _LOGGER.debug(f"Login response status: {response.status}")
-                _LOGGER.debug(f"Login response headers: {response.headers}")
+                _LOGGER.debug("Login response header names: %s", list(response.headers))
 
                 if response.status == 401:
                     response_text = await response.text()
@@ -247,7 +247,7 @@ class BAOSRestClient:
                 url, json=payload, headers=headers, timeout=self._timeout
             ) as response:
                 _LOGGER.debug(f"Tunneling response status: {response.status}")
-                _LOGGER.debug(f"Tunneling response headers: {response.headers}")
+                _LOGGER.debug("Tunneling response header names: %s", list(response.headers))
 
                 if response.status == 401:
                     raise AuthenticationError("Session expired or invalid")
