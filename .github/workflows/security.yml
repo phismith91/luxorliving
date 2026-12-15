@@ -66,7 +66,7 @@ jobs:
       - name: Run pip-audit
         run: |
           pip-audit --desc --format json > pip-audit-report.json || true
-          pip-audit --desc --ignore-vuln CVE-2025-67221 || echo "⚠️ Known CVE-2025-67221 (orjson) - tracking in #62"
+          pip-audit --desc || echo "⚠️ pip-audit found vulnerabilities, see report"
 
       - name: Upload pip-audit report
         if: always()
