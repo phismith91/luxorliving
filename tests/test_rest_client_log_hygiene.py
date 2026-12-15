@@ -25,3 +25,19 @@ async def test_login_debug_log_has_header_names_but_no_values(caplog):
 
     assert SECRET not in caplog.text
     assert "Set-Cookie" in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_tunneling_debug_log_has_header_names_but_no_values(caplog):
+    response = MagicMock(status=204, headers={"Set-Cookie": f"sid={SECRET}"})
+    put = MagicMock()
+    put.return_value.__aenter__ = AsyncMock(return_value=response)
+    put.return_value.__aexit__ = AsyncMock(return_value=False)
+
+    client = BAOSRestClient("127.0.0.1", session=MagicMock(put=put))
+    client.session_token = "token123"
+    caplog.set_level(logging.DEBUG, logger="custom_components.luxor_living.rest_client")
+    await client.enable_tunneling()
+
+    assert SECRET not in caplog.text
+    assert "Set-Cookie" in caplog.text
