@@ -10,129 +10,179 @@
 [![License](https://img.shields.io/github/license/phismith91/luxorliving.svg)](https://github.com/phismith91/luxorliving/blob/main/LICENSE)
 [![Tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fphismith91%2Fluxorliving%2Fbadges%2Ftests.json)](https://github.com/phismith91/luxorliving/blob/main/docs/TESTS.md)
 
-Home Assistant custom integration for **Theben LUXORliving KNX** systems. Connects via the BAOS 777 IP1 gateway using a LXP project file for automatic entity discovery — lights, covers, climate, sensors and binary sensors, all created without any manual YAML.
+Home Assistant integration for **Theben LUXORliving KNX** systems. It reads your
+LUXORplug project file (`.lxp`) and creates lights, covers, climate, sensors and
+binary sensors for you, with no YAML to write. It talks to the system through
+the IP1 gateway (BAOS 777).
 
----
+<!-- RELEASE_NOTES_START -->
 
-## Quick Start
+**Latest release:**
+[v1.2.3](https://github.com/phismith91/luxorliving/releases/tag/v1.2.3) — fixes
+entities staying unavailable after the 4-hourly session refresh (#247), lights
+being switched off after a Home Assistant restart (#217) and restores a dimmer's
+previous brightness when it is switched on again (#237). Previous stable:
+[v1.2.2](https://github.com/phismith91/luxorliving/releases/tag/v1.2.2).
+<!-- RELEASE_NOTES_END -->
 
-**Requirements:** Theben LUXORliving IP1 gateway · LXP project file · Home Assistant ≥ 2026.4.4
+## Installation
 
-**1. Install via HACS**
+**You need:** a LUXORliving IP1 gateway, the `.lxp` project file from LUXORplug,
+and Home Assistant 2026.4.4 or newer.
 
-Open HACS → Integrations → ⋮ → Custom repositories → add `https://github.com/phismith91/luxorliving` → Download → Restart HA.
+**With HACS:**
 
-**2. Add the Integration**
+1. Open HACS, then ⋮ → Custom repositories.
+2. Add `https://github.com/phismith91/luxorliving` as an Integration.
+3. Download **LUXORliving** and restart Home Assistant.
 
-Settings → Devices & Services → Add Integration → **LUXORliving** → follow the config flow.
+**Manually:** download `luxor_living.zip` from the
+[latest release](https://github.com/phismith91/luxorliving/releases), unpack it
+into `config/custom_components/luxor_living` and restart Home Assistant.
 
-**3. Done**
+## Configuration
 
-Entities are discovered and created automatically from your LXP project file.
+Go to Settings → Devices & Services → Add Integration → **LUXORliving**. The
+setup asks for:
 
----
+| Field               | Description                                                                                                                             |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| LXP project file    | The `.lxp` file exported from LUXORplug, chosen with the file picker.                                                                   |
+| Gateway IP address  | IP address of the IP1 gateway, for example `192.168.1.3`.                                                                               |
+| Username / password | REST API credentials of the gateway. Only asked for with `Tunneling`; `Routing` needs no credentials. The username defaults to `admin`. |
+| Connection type     | `Tunneling` (recommended) or `Routing`.                                                                                                 |
+
+Home Assistant stores the password in its config-entry storage and the
+integration does not log it.
+
+To change the project file later, use **Reconfigure** on the integration.
+Entities that no longer exist in the new file stay in the registry until you
+delete them.
+
+You can add several gateways. Each one is its own configuration entry.
+
+Options (Settings → Devices & Services → LUXORliving → Configure):
+
+| Option            | Description                                                                                                                                                                                                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Refresh interval  | How often the coordinator refreshes. It does not read the KNX bus, see [Data updates](#data-updates).                                                                                                                                                                                |
+| Discovery timeout | How long to wait for group address answers at startup. Raise it on slow networks.                                                                                                                                                                                                    |
+| Log level         | Set to `debug` when you report a problem.                                                                                                                                                                                                                                            |
+| Allow diagnostics | Includes gateway state and entity details in the diagnostics download. Passwords are always redacted.                                                                                                                                                                                |
+| Simulation mode   | Accepts commands but sends no KNX telegrams. For testing automations without hardware.                                                                                                                                                                                               |
+| Push webhook      | Receives state updates from an external forwarder at `/api/luxor_living/push`. Authentication is `token`, `bearer` or `hmac`; requests without valid credentials are rejected. See the [Advanced Guide](https://github.com/phismith91/luxorliving/blob/main/docs/ADVANCED_GUIDE.md). |
+
+## Supported devices
+
+Tested with real hardware:
+
+| Device                                     | Function                        | Home Assistant platform                                             |
+| ------------------------------------------ | ------------------------------- | ------------------------------------------------------------------- |
+| S 4 / S 8 / S 16                           | Switching actuator              | `light`                                                             |
+| D 2 / D 4                                  | Dimming actuator                | `light` (with brightness)                                           |
+| J 4 / J 8                                  | Blind / shutter actuator        | `cover` (position and tilt)                                         |
+| H 6                                        | Heating actuator                | `climate` (setpoint and valve)                                      |
+| RTR 718                                    | Room thermostat                 | `climate` (setpoint and current temperature)                        |
+| B 6                                        | Binary input module, 6 channels | `binary_sensor`                                                     |
+| Weather station                            | Multi-sensor                    | `sensor` (temperature, wind, brightness) and `binary_sensor` (rain) |
+| Motion detectors, window and door contacts | Binary input                    | `binary_sensor`                                                     |
+
+The integration also creates a connection health `binary_sensor`. With several
+gateways it is shared, see
+[#268](https://github.com/phismith91/luxorliving/issues/268).
+
+Not supported or not tested yet: scene actuators (no role mapping in the LXP
+file), multi-gang switches with mixed functions, KNX-RF devices, energy metering
+actuators. If a device works or fails for you, please
+[open an issue](https://github.com/phismith91/luxorliving/issues).
+
+## Actions
+
+| Action                       | What it does                                                                                                                            |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `luxor_living.reload`        | Reloads the integration without restarting Home Assistant. Optional `entry_id` limits it to one gateway.                                |
+| `luxor_living.list_entities` | Lists the entity IDs the integration created. Optional `entry_id` and `platform` filter the result. Useful when you update automations. |
+
+## Data updates
+
+The integration does not poll the KNX bus. Each entity reads its status address
+once when it is added, and after that state arrives as KNX telegrams from the
+gateway. The refresh interval only sets how often the coordinator refreshes.
+
+If the connection drops, the integration reconnects. Telegrams that were sent
+during the outage are not read again. An entity can therefore show an old value
+until the next telegram arrives for it.
+
+## Known limitations
+
+- The gateway uses a self-signed certificate and an old cipher. The integration
+  therefore does not verify the certificate. The hardware cannot use a custom
+  CA.
+- Devices that the LXP file describes without wired group addresses, such as
+  RF-only devices, may not produce entities.
+- Entity detection for multi-gang switches relies on datapoint heuristics and
+  can misidentify channels.
+
+## Troubleshooting
+
+| Problem                              | What to try                                                                                                                                  |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| The integration does not load        | Open Settings → System → Logs and filter for `luxor_living`.                                                                                 |
+| The gateway is unreachable           | Check the IP address. `Tunneling` needs port 443 (REST API) and port 3671 (KNX/IP) reachable from Home Assistant, `Routing` needs 3671 only. |
+| Tunneling fails                      | Check the gateway credentials and port 443, or try `Routing`.                                                                                |
+| Entities are missing after a restart | Raise **Discovery timeout** in the options.                                                                                                  |
+| Entities are not created             | Check that the LXP file contains group addresses, then upload it again.                                                                      |
+
+For a bug report, set the log level to `debug`, reproduce the problem and attach
+the log (and the diagnostics download if you enabled it). More in the
+[User Guide](https://github.com/phismith91/luxorliving/blob/main/docs/USER_GUIDE.md).
+
+## Removing the integration
+
+1. Go to Settings → Devices & Services → LUXORliving → ⋮ → **Delete**.
+2. Home Assistant removes the entities and the configuration entry.
+3. If you installed with HACS, open HACS → LUXORliving → **Remove**.
 
 ## Documentation
 
-| Who are you? | Start here |
-| --- | --- |
-| 🏠 **User** — just want it working | [User Guide](https://github.com/phismith91/luxorliving/blob/main/docs/USER_GUIDE.md) |
-| ⚙️ **Advanced User** — want to tune and extend | [Advanced Guide](https://github.com/phismith91/luxorliving/blob/main/docs/ADVANCED_GUIDE.md) |
-| 🛠️ **Contributor** — want to develop or contribute | [Developer Guide](https://github.com/phismith91/luxorliving/blob/main/docs/DEVELOPER_GUIDE.md) |
+**Using the integration**
 
-**Reference:**
-[Full Options & Features Reference](https://github.com/phismith91/luxorliving/blob/main/docs/REFERENCE.md) · [Automations](https://github.com/phismith91/luxorliving/blob/main/docs/AUTOMATIONS.md) · [Dashboard Examples](https://github.com/phismith91/luxorliving/blob/main/docs/DASHBOARD_EXAMPLES.md)
+- [User Guide](https://github.com/phismith91/luxorliving/blob/main/docs/USER_GUIDE.md):
+  setup, entities, troubleshooting
+- [Automations](https://github.com/phismith91/luxorliving/blob/main/docs/AUTOMATIONS.md)
+  and
+  [Dashboard examples](https://github.com/phismith91/luxorliving/blob/main/docs/DASHBOARD_EXAMPLES.md)
 
-**Technical:**
-[Architecture Overview](https://github.com/phismith91/luxorliving/blob/main/docs/ARCHITECTURE_OVERVIEW.md) · [Architecture Decisions](https://github.com/phismith91/luxorliving/blob/main/docs/ARCHITECTURE_DECISION.md) · [Sensor Platform](https://github.com/phismith91/luxorliving/blob/main/docs/SENSOR_PLATFORM.md) · [Tests](https://github.com/phismith91/luxorliving/blob/main/docs/TESTS.md)
+**Going further**
 
-**Operations:**
-[Release Operations](https://github.com/phismith91/luxorliving/blob/main/docs/RELEASE_OPERATIONS.md) · [Incident Response](https://github.com/phismith91/luxorliving/blob/main/docs/INCIDENT_RESPONSE_RUNBOOK.md) · [Changelog](https://github.com/phismith91/luxorliving/blob/main/CHANGELOG.md)
+- [Advanced Guide](https://github.com/phismith91/luxorliving/blob/main/docs/ADVANCED_GUIDE.md):
+  push webhook, overrides, tuning
+- [Reference](https://github.com/phismith91/luxorliving/blob/main/docs/REFERENCE.md):
+  every option and behaviour
+- [Sensor platform](https://github.com/phismith91/luxorliving/blob/main/docs/SENSOR_PLATFORM.md):
+  how sensors are detected
 
-<!-- RELEASE_NOTES_START -->
-**Latest release:** [v1.2.3](https://github.com/phismith91/luxorliving/releases/tag/v1.2.3) — fixes entities staying unavailable after the 4-hourly session refresh (#247), lights being switched off after a Home Assistant restart (#217) and restores a dimmer's previous brightness when it is switched on again (#237). Previous stable: [v1.2.2](https://github.com/phismith91/luxorliving/releases/tag/v1.2.2).
-<!-- RELEASE_NOTES_END -->
+**Contributing**
 
----
-
-## Compatible Devices
-
-Tested and confirmed working:
-
-| Device | Function | HA platform |
-| --- | --- | --- |
-| S 4 / S 8 / S 16 | Switching actuator | `light` |
-| D 2 / D 4 | Dimming actuator | `light` (with brightness) |
-| J 4 / J 8 | Blind / shutter actuator | `cover` (position + tilt) |
-| H 6 | Heating actuator | `climate` (setpoint + valve) |
-| RTR 718 | Standalone room thermostat | `climate` (setpoint + current temp) |
-| B 6 | Binary input module (6-channel) | `binary_sensor` |
-| KNX weather station | Multi-sensor | `sensor` (temperature, wind, brightness) + `binary_sensor` (rain) |
-| Motion detectors | Binary input | `binary_sensor` |
-| Window / door contacts | Binary input | `binary_sensor` |
-
-Not yet tested / known limitations:
-
-| Device / feature | Status |
-| --- | --- |
-| Multi-gang switches with mixed functions | Not tested |
-| Scene actuators | Not supported — no LXP role mapping |
-| KNX-RF (wireless) devices | Not tested |
-| Energy metering actuators | Not tested |
-
-If your device works or doesn't work, please [open an issue](https://github.com/phismith91/luxorliving/issues) so we can update this list.
-
----
-
-## Configuration Parameters
-
-The integration is configured entirely via the UI config flow. Key parameters:
-
-| Parameter | Where | Description |
-| --- | --- | --- |
-| **LXP project file** | Setup | The `.lxp` file exported from LUXORplug. Upload via file picker. |
-| **Gateway host** | Setup | IP address of the BAOS 777 IP1 gateway (e.g. `192.168.1.3`). |
-| **Port** | Setup | KNX/IP port — default `3671`. |
-| **Username / Password** | Setup | BAOS 777 REST API credentials — factory default is `admin` / `admin`. |
-| **Connection type** | Setup | `Tunneling` (point-to-point, recommended) or `Routing` (multicast). |
-| **Push token** | Options | Optional token for the `/api/luxor_living/push` webhook endpoint. |
-| **Push auth method** | Options | `none` · `token` (X-LUXOR-PUSH-TOKEN header) · `bearer` · `hmac` (SHA-256). |
-
-The gateway password is stored in HA's encrypted config-entry storage — it is never logged in plain text.
-
----
-
-## Known Limitations
-
-| Limitation | Notes |
-| --- | --- |
-| **SSL certificate** | The BAOS 777 uses a factory self-signed certificate. Certificate verification is intentionally disabled; a custom CA is not supported by the hardware. |
-| **Scene actuators** | No LXP role mapping exists for scenes — entities are not created. |
-| **Multi-gang switches with mixed functions** | Not tested; entity detection relies on datapoint heuristics which may misidentify channels. |
-| **KNX-RF wireless devices** | Parsed, but RF-only devices without wired group addresses may not produce entities. |
-| **Energy metering actuators** | Not tested. |
-| **LXP reload without HA restart** | Use the *Reload integration* service action. Changing the LXP file requires a reconfigure flow (no entities are removed from the registry automatically). |
-
----
-
-## Removing the Integration
-
-1. Go to **Settings → Devices & Services → LUXORliving** → ⋮ → **Delete**.
-2. HA removes all entities and the config entry automatically.
-3. To fully clean up, restart HA after deletion so lingering KNX group address listeners are released.
-
-If installed via HACS: open HACS → Integrations → LUXORliving → **Remove** after deleting the config entry.
-
----
+- [Developer Guide](https://github.com/phismith91/luxorliving/blob/main/docs/DEVELOPER_GUIDE.md),
+  [Architecture overview](https://github.com/phismith91/luxorliving/blob/main/docs/ARCHITECTURE_OVERVIEW.md),
+  [Tests](https://github.com/phismith91/luxorliving/blob/main/docs/TESTS.md)
+- [Release operations](https://github.com/phismith91/luxorliving/blob/main/docs/RELEASE_OPERATIONS.md)
+  and
+  [Incident response runbook](https://github.com/phismith91/luxorliving/blob/main/docs/INCIDENT_RESPONSE_RUNBOOK.md)
+  are for maintainers
+- [Changelog](https://github.com/phismith91/luxorliving/blob/main/CHANGELOG.md)
 
 ## Support
 
+Found a bug? [Open an issue](https://github.com/phismith91/luxorliving/issues).
+For security issues see
+[SECURITY.md](https://github.com/phismith91/luxorliving/blob/main/SECURITY.md).
+
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-Donate-FFDD00?style=flat-square&logo=buymeacoffee)](https://buymeacoffee.com/philsmith91)
-
-Found a bug? [Open an issue](https://github.com/phismith91/luxorliving/issues) · Security issue? See [SECURITY.md](https://github.com/phismith91/luxorliving/blob/main/SECURITY.md)
-
----
 
 ## License
 
-[MIT](https://github.com/phismith91/luxorliving/blob/main/LICENSE) · Built with [xknx](https://github.com/XKNX/xknx) · Made for [Theben LUXORliving](https://www.theben.de/)
+[MIT](https://github.com/phismith91/luxorliving/blob/main/LICENSE). Built with
+[xknx](https://github.com/XKNX/xknx) for
+[Theben LUXORliving](https://www.theben.de/).
