@@ -10,25 +10,31 @@ KNX concepts.
 
 The integration follows the HA coordinator pattern. Key components:
 
-| File / Module      | Responsibility                                                                                                               |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `config_flow.py`   | Setup wizard, reconfigure, options flow (sections: standard + push webhook)                                                  |
-| `coordinator.py`   | HA DataUpdateCoordinator — passive state cache; states arrive as KNX telegrams, `scan_interval` is only its refresh interval |
-| `knx_gateway.py`   | KNX/IP tunneling/routing connection, telegram send/receive, circuit breaker                                                  |
-| `entity_mapper.py` | Parses LXP file → maps datapoints → creates HA entity definitions                                                            |
-| `lxp_parser.py`    | XML parser for `.lxp` project files (uses defusedxml)                                                                        |
-| `push_view.py`     | HA HTTP view for `/api/luxor_living/push` webhook                                                                            |
-| `push_client.py`   | WebSocket client connecting to external forwarder                                                                            |
-| `diagnostics.py`   | HA diagnostics API handler                                                                                                   |
-| `__init__.py`      | Integration setup/teardown, runtime_data wiring                                                                              |
-| `platform/*.py`    | Platform modules: `light.py`, `cover.py`, `climate.py`, `sensor.py`, `binary_sensor.py`, `switch.py`                         |
+| File / Module                                                         | Responsibility                                                                                                               |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `config_flow.py`                                                      | Setup wizard, reconfigure, options flow (sections: standard + push webhook)                                                  |
+| `coordinator.py`                                                      | HA DataUpdateCoordinator — passive state cache; states arrive as KNX telegrams, `scan_interval` is only its refresh interval |
+| `knx_gateway.py`                                                      | KNX/IP tunneling/routing connection, REST login, telegram send/receive, session refresh and recovery                         |
+| `rest_client.py`                                                      | BAOS REST API client (login, enable/disable tunneling)                                                                       |
+| `circuit_breaker.py`                                                  | Circuit breaker around tunneling setup and the connection                                                                    |
+| `platform_detector.py`                                                | Role → platform, unit and device class                                                                                       |
+| `override_handler.py`, `overrides.py`                                 | Optional overrides file                                                                                                      |
+| `health_view.py`                                                      | HA HTTP view for `/api/luxor_living/health`                                                                                  |
+| `repairs.py`                                                          | Repair flow for rejected credentials                                                                                         |
+| `entity_mapper.py`                                                    | Parses LXP file → maps datapoints → creates HA entity definitions                                                            |
+| `lxp_parser.py`                                                       | XML parser for `.lxp` project files (uses defusedxml)                                                                        |
+| `push_view.py`                                                        | HA HTTP view for `/api/luxor_living/push` webhook                                                                            |
+| `push_client.py`                                                      | WebSocket client connecting to external forwarder                                                                            |
+| `diagnostics.py`                                                      | HA diagnostics API handler                                                                                                   |
+| `__init__.py`                                                         | Integration setup/teardown, runtime_data wiring                                                                              |
+| `light.py`, `cover.py`, `climate.py`, `sensor.py`, `binary_sensor.py` | The five platforms                                                                                                           |
 
 For the full architecture diagram and design decisions see:
 
 - [Architecture Overview](ARCHITECTURE_OVERVIEW.md) — component diagram, data
   flows, design rationale
-- [Architecture Decisions](ARCHITECTURE_DECISION.md) — why REST over tunneling
-  for state reads, coordinator pattern choice, etc.
+- [Architecture Decisions](ARCHITECTURE_DECISION.md) — historical record
+  (German): why tunneling needs a REST login
 
 ---
 
@@ -40,7 +46,7 @@ git clone git@github.com:phismith91/luxorliving.git
 cd luxorliving
 
 # Create virtual environment
-python3.14 -m venv .venv
+python3 -m venv .venv  # Python 3.13 or newer; CI uses 3.14
 source .venv/bin/activate
 
 # Install all dependencies
@@ -67,7 +73,8 @@ pre-commit install
 
 - Never push directly to `main`
 - All merges go through a PR with CI green
-- GitHub branch protection requires reviews + green required checks on `main`
+- GitHub branch protection requires the four checks to be green and all review
+  threads to be resolved; it requires no approving review
 - Pre-commit hooks must pass before every commit
 
 See [Branch Protection](BRANCH_PROTECTION.md) for the enforced GitHub settings.
@@ -115,15 +122,17 @@ make pre-push
 make mutation
 ```
 
-296 tests across these categories:
+The suite has more than a thousand tests. Run
+`python -m pytest tests/ --collect-only -q` for the current number. Categories:
 
-| Category    | Files                                                              | What's tested                      |
-| ----------- | ------------------------------------------------------------------ | ---------------------------------- |
-| Unit        | `test_entity_mapper*.py`, `test_lxp_*.py`                          | Parser, mapper logic               |
-| Integration | `test_config_flow.py`, `test_options_flow.py`                      | Config/options flow                |
-| Platform    | `test_light.py`, `test_cover.py`, etc.                             | Entity behavior per platform       |
-| Feature     | `test_push_*.py`, `test_circuit_breaker.py`, `test_diagnostics.py` | Push webhook, breaker, diagnostics |
-| E2E         | `test_e2e_consent.py`, `test_integration.py`                       | Full integration lifecycle         |
+| Category    | Files                                                              | What's tested                                                          |
+| ----------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| Unit        | `test_entity_mapper*.py`, `test_lxp_*.py`                          | Parser, mapper logic                                                   |
+| Integration | `test_config_flow.py`, `test_options_flow.py`                      | Config/options flow                                                    |
+| Platform    | `test_light.py`, `test_cover.py`, etc.                             | Entity behavior per platform                                           |
+| Feature     | `test_push_*.py`, `test_circuit_breaker.py`, `test_diagnostics.py` | Push webhook, breaker, diagnostics                                     |
+| E2E         | `tests/e2e/`, `test_e2e_consent.py`, `test_integration.py`         | LXP-to-entities device matrix with golden files, integration lifecycle |
+| Fuzz        | `tests/e2e/`                                                       | Malformed LXP files against the importer                               |
 
 See [Testing Guide](TESTS.md) for test-writing guidelines and CI details.
 
@@ -131,7 +140,9 @@ See [Testing Guide](TESTS.md) for test-writing guidelines and CI details.
 
 ## CI/CD
 
-Two main workflows in `.github/workflows/`:
+Main workflows in `.github/workflows/` (the others are `pre-commit.yml`,
+`validate.yml`, `security.yml`, `qa_matrix.yml`, `release_checks.yml`,
+`dependabot.yml`, `e2e_consent.yml` and `ha-release-check.yml`):
 
 **`ci-cd.yml`** — runs on every PR and push to `main`:
 
@@ -179,10 +190,11 @@ Releases go through a release pull request, a release candidate tag
 
 ## Key Design Decisions
 
-- **REST for polling, KNX for commands:** State reads use the BAOS REST API
-  (reliable, authenticated). Commands use KNX/IP tunneling for low latency.
-- **Coordinator pattern:** All entities share one coordinator; no per-entity
-  polling.
+- **REST for authentication, KNX/IP for everything else:** The BAOS REST API
+  logs in and enables tunneling. State and commands use KNX/IP.
+- **Telegrams instead of polling:** Entities read their status address once and
+  then follow telegrams. The coordinator is a passive cache; `scan_interval`
+  only sets its refresh interval.
 - **LXP over ETS:** The integration uses LXP project files (LUXORPlug export),
   not ETS project files — simpler structure, same group address data.
 - **Circuit breaker:** Protects against gateway downtime without filling HA logs
@@ -197,8 +209,9 @@ For full rationale see [Architecture Decisions](ARCHITECTURE_DECISION.md).
 ## Security Guidelines
 
 - **Never commit credentials** — passwords, tokens, or API keys
-- If credentials are accidentally committed: `git reset --hard HEAD~N` + force
-  push + rotate the credential immediately
+- If credentials are accidentally committed: revoke and rotate the credential
+  immediately, then remove it through a pull request (`main` accepts no force
+  pushes)
 - See [SECURITY.md](../SECURITY.md) for the vulnerability reporting process
 
 ---

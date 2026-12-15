@@ -2,22 +2,25 @@
 title LUXORliving Integration - High Level
 actor "Home Assistant" as HA
 participant "Integration Entrypoint" as Entry
-participant "Coordinator" as Coord
-participant "REST Client (BAOS)" as REST
-participant "KNX Gateway" as KNX
 participant "LXP Parser" as LXP
 participant "Entity Mapper" as Mapper
+participant "KNX Gateway" as KNX
+participant "REST Client (BAOS)" as REST
+participant "Entities" as Ent
 participant "External Push" as Push
 
 HA -> Entry: setup
-Entry -> Coord: create coordinator
-Coord -> REST: poll / fetch / push
-REST -> KNX: transport
 LXP -> Mapper: parse LXP
-Mapper -> Entry: create entities
+Mapper -> Entry: MappedEntity list
+Entry -> KNX: connect
+KNX -> REST: login, enable tunneling (Tunneling only)
+KNX -> KNX: start xknx (KNX/IP)
+Entry -> Ent: set up platforms
+Ent -> KNX: register listeners, read status address once
+KNX --> Ent: incoming telegrams
+Ent --> HA: state updates
+Ent -> KNX: commands
 Push -> Entry: POST /api/luxor_living/push
-Entry -> Push: auth (token/bearer/hmac)
-Entry -> KNX: forward push
-KNX --> Coord: incoming telegram
-Coord --> Entry: update entities
+Entry -> Push: check token, bearer or hmac
+Entry -> KNX: process incoming value
 @enduml

@@ -23,14 +23,21 @@ def test_pyproject_is_dependency_source_of_truth():
     assert not (ROOT / "requirements_style.txt").exists()
 
 
-def test_branch_protection_doc_lists_enforced_reviews_and_checks():
-    content = (ROOT / "docs" / "BRANCH_PROTECTION.md").read_text(encoding="utf-8")
+def test_branch_protection_doc_lists_required_checks():
+    content = " ".join((ROOT / "docs" / "BRANCH_PROTECTION.md").read_text(encoding="utf-8").split())
 
-    assert "required reviews" in content.lower()
     assert "required status checks" in content.lower()
-    assert "Run Tests" in content
-    assert "Pre-commit checks" in content
-    assert "Release Checks" in content
+    for check in ("Pre-commit checks", "Run Tests", "validate-hacs", "validate-hassfest"):
+        assert check in content
+    assert "no approving review is required" in content
+
+
+def test_branch_protection_script_matches_doc():
+    script = (ROOT / "scripts" / "apply_branch_protection.sh").read_text(encoding="utf-8")
+
+    for check in ("Pre-commit checks", "Run Tests", "validate-hacs", "validate-hassfest"):
+        assert f'"{check}"' in script
+    assert '"required_approving_review_count": 0' in script
 
 
 def test_codeowners_covers_core_repository_paths():

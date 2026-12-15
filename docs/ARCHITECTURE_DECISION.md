@@ -1,5 +1,12 @@
 # Architekturentscheidung: IP1 vs. LXP-Parser Ansatz
 
+> **Status: historical record from December 2025, written in German.** The
+> decision itself still holds: KNX tunneling after a REST API login. Parts are
+> outdated. Routing is selectable in the config flow today. The sections
+> "Nächste Schritte" and "Offene Fragen" are the work plan of that time, and the
+> datapoint mapping through the REST API was removed in beta 7.7. For the
+> current design see the [Architecture Overview](ARCHITECTURE_OVERVIEW.md).
+
 **Datum:** 21.-23. Dezember 2025 **Branch:** `main` (merged) **Finale
 Entscheidung:** Native Integration mit KNX Tunneling + REST API Authentication
 
@@ -14,7 +21,7 @@ Entscheidung:** Native Integration mit KNX Tunneling + REST API Authentication
   - Datapoints: Wetterstation, Jalousien, Szenen (nicht Lights)
   - Namen: "Windstärke", "Außentemperatur" (nicht "1/1/0")
 - **Lösung:** GroupValueRead ist korrekt (BAOS-Cache antwortet schnell)
-- Siehe: [BAOS_REST_API_LIMITATIONS.md](BAOS_REST_API_LIMITATIONS.md)
+- Die frühere Datei BAOS_REST_API_LIMITATIONS.md gibt es nicht mehr
 
 **Code bereinigt:**
 

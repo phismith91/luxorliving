@@ -20,6 +20,14 @@ documented in this file.
   `403`, credentials only for Tunneling, ports 443 and 3671, actions, overrides
   file location, diagnostics limit, wind speed unit). The push example now
   triggers on the entity.
+- **Technical documentation checked against the code**: the architecture
+  overview is rewritten around what the code does (telegrams instead of polling,
+  REST only for login, connection handling). The developer guide, sensor
+  platform page and incident runbook are corrected, the architecture decision is
+  marked as a historical record, and the branch protection page and
+  `apply_branch_protection.sh` now match the live settings (four checks, no
+  required approving review). Before, the script would have required an
+  approving review that a single maintainer cannot give.
 - **`scan_interval` is documented as what it is**: the refresh interval of the
   Home Assistant coordinator. It never read the KNX bus; states arrive as KNX
   telegrams (entities read their status address once when they are added). The

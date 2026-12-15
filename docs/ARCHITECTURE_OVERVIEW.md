@@ -3,394 +3,197 @@ description:
   System architecture overview for LUXORliving Home Assistant integration
 ---
 
-# LUXORliving Architecture Overview
+# Architecture Overview
 
-## System Design
+How the integration is built and how data moves through it. For the reasons
+behind the design see [Architecture Decisions](ARCHITECTURE_DECISION.md); for
+the code layout and workflows see the [Developer Guide](DEVELOPER_GUIDE.md).
 
-### High-Level Architecture Diagram
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                    Home Assistant Instance                       │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                  │
-│  ┌──────────────────────────────────────────────────────────┐  │
-│  │           LUXORliving Custom Integration                │  │
-│  │                                                          │  │
-│  │  ┌─────────────────────────────────────────────────┐   │  │
-│  │  │  Configuration Flow                             │   │  │
-│  │  │  - File upload (LXP project)                    │   │  │
-│  │  │  - Gateway IP/credentials                       │   │  │
-│  │  │  - Connection mode (Tunneling/Routing)         │   │  │
-│  │  └─────────────────────────────────────────────────┘   │  │
-│  │                        ↓                                │  │
-│  │  ┌─────────────────────────────────────────────────┐   │  │
-│  │  │  Entity Mapper (PlatformDetector + DI)          │   │  │
-│  │  │  - LXP parsing & device extraction              │   │  │
-│  │  │  - Role→Platform mapping                        │   │  │
-│  │  │  - Override handling                            │   │  │
-│  │  │  Output: MappedEntity[]                         │   │  │
-│  │  └─────────────────────────────────────────────────┘   │  │
-│  │                        ↓                                │  │
-│  │  ┌─────────────────────────────────────────────────┐   │  │
-│  │  │  Coordinator (DataUpdateCoordinator)            │   │  │
-│  │  │  - Periodic polling (configurable interval)     │   │  │
-│  │  │  - State synchronization                        │   │  │
-│  │  │  - Authentication failure tracking (3 → repair) │   │  │
-│  │  │  - Circuit breaker protection                   │   │  │
-│  │  └─────────────────────────────────────────────────┘   │  │
-│  │                        ↓                                │  │
-│  │  ┌──────────┬──────────┬──────────┬────────────────┐  │  │
-│  │  │ Light    │ Switch   │ Cover    │ Climate/Sensor │  │  │
-│  │  │ Platform │ Platform │ Platform │ Platforms      │  │  │
-│  │  └──────────┴──────────┴──────────┴────────────────┘  │  │
-│  │                        ↓                                │  │
-│  │  ┌─────────────────────────────────────────────────┐   │  │
-│  │  │  KNX Gateway (REST API Client)                  │   │  │
-│  │  │  - REST API communication                       │   │  │
-│  │  │  - Tunneling/Routing mode support               │   │  │
-│  │  │  - Circuit breaker on failures                  │   │  │
-│  │  └─────────────────────────────────────────────────┘   │  │
-│  │                        ↓                                │  │
-│  │  ┌─────────────────────────────────────────────────┐   │  │
-│  │  │  Health Endpoint & Diagnostics                  │   │  │
-│  │  │  - /api/luxor_living/health                     │   │  │
-│  │  │  - /api/luxor_living/benchmark                  │   │  │
-│  │  │  - /api/luxor_living/push (push webhook)        │   │  │
-
-Push/WebSocket Client: The integration can optionally start a WebSocket client that connects to an external push forwarder and forwards pushed KNX values into the local KNX gateway. This reduces polling and improves latency for state updates.
-│  │  └─────────────────────────────────────────────────┘   │  │
-│  │                                                          │  │
-│  └──────────────────────────────────────────────────────────┘  │
-│                                                                  │
-└─────────────────────────────────────────────────────────────────┘
-                              ↓
-                    ┌─────────────────────┐
-                    │  BAOS 777 Gateway   │
-                    │  (Theben REST API)  │
-                    └─────────────────────┘
-                              ↓
-                    ┌─────────────────────┐
-                    │   KNX Bus Network   │
-                    │  (Physical Devices) │
-                    └─────────────────────┘
-```
-
-## Component Responsibilities
-
-### Configuration & Setup
-
-- **config_flow.py** - User interface for integration setup
-  - Step 1: File upload or path entry
-  - Step 2: Gateway configuration (IP, port, credentials)
-  - Step 3: Connection mode selection
-  - Output: ConfigEntry stored in HA
-
-### Entity Creation
-
-- **entity_mapper.py** - Converts LXP to HA entities
-  - Parses LXP project file structure
-  - Detects KNX datapoint roles
-  - Creates MappedEntity objects
-  - Applies user overrides
-
-- **platform_detector.py** - Role→Platform mapping (extracted)
-  - Maps KNX roles to HA platforms
-  - Determines units & device classes
-  - Supports 15+ KNX roles
-
-- **override_handler.py** - User customizations (extracted)
-  - Parses override YAML
-  - Applies custom sensor names/units
-  - Handles address normalization
-
-### Runtime Operations
-
-- **coordinator.py** (DataUpdateCoordinator)
-  - Periodic polling of gateway state
-  - Distributes state updates to entities
-  - Tracks authentication failures
-  - Triggers repair flow after 3 failures
-  - State cache management
-
-- **rest_client.py** - BAOS REST API client
-  - HTTPS/HTTP communication
-  - Authentication (token-based)
-  - GroupValueRead/Write operations
-  - Error handling & timeouts
-
-- **knx_gateway.py** - KNX protocol abstraction
-  - Tunneling mode setup
-  - Routing mode setup
-  - Telegram monitoring
-  - Connection management
-
-### Resilience & Health
-
-- **circuit_breaker.py** - Failure resilience pattern
-  - Closed → Open → Half-Open state machine
-  - Prevents cascading failures
-  - Auto-recovery after timeout
-  - Statistics tracking
-
-- **health.py** - System health endpoint
-  - Integration status
-  - Connection state
-  - Error summary
-  - Performance metrics
-
-### Platform Implementations
-
-- **light.py** - Light entities (dimmable & non-dimmable)
-- **switch.py** - Switch entities
-- **cover.py** - Cover/blind entities (position & tilt)
-- **climate.py** - Climate/thermostat entities
-- **sensor.py** - Sensor entities (temperature, humidity, etc.)
-- **binary_sensor.py** - Binary sensor entities (motion, doors, etc.)
-
-## Data Flow
-
-### Initialization Flow
+## Overview
 
 ```
-1. User adds integration
-   ↓
-2. config_flow shows form
-   ↓
-3. User uploads LXP file + gateway config
-   ↓
-4. LXPParser extracts project structure
-   ↓
-5. EntityMapper creates MappedEntity[] from LXP
-   ↓
-6. Platform files (light.py, etc.) create HA entities
-   ↓
-7. Coordinator starts polling for state updates
-   ↓
-8. HA entity states synchronized with KNX devices
+Home Assistant
+┌──────────────────────────────────────────────────────────────┐
+│  luxor_living                                                │
+│                                                              │
+│  config_flow ──► __init__ (setup) ──► LXPParser              │
+│                        │                  │                  │
+│                        │             EntityMapper ──► MappedEntity[]
+│                        ▼                  │                  │
+│                  KNXGateway ◄─────────────┘                  │
+│                   ▲      │                                   │
+│        commands   │      │  telegrams (listeners)            │
+│                   │      ▼                                   │
+│   platforms: light · cover · climate · sensor · binary_sensor│
+│                   ▲                                          │
+│        Coordinator (state cache)      HTTP views:            │
+│                                       /health  /push         │
+│        PushClient (optional WebSocket) ──► KNXGateway        │
+└───────────────────┬──────────────────────────────────────────┘
+                    │ REST API (HTTPS 443, Tunneling only)
+                    │ KNX/IP (3671)
+                    ▼
+              IP1 gateway (BAOS 777) ──► KNX bus
 ```
 
-### Update Flow (Periodic)
+The integration reads a LUXORplug project file once to learn which devices and
+group addresses exist. At runtime it talks KNX/IP to the gateway through xknx.
+The gateway's REST API is used only to log in and to enable tunneling.
+
+## Modules
+
+**Setup and configuration**
+
+- `config_flow.py`: setup, reconfigure (new LXP file), reauthentication and the
+  options flow.
+- `__init__.py`: wires everything at setup, registers the HTTP views and the
+  domain actions `reload` and `list_entities`, and tears down on unload.
+- `repairs.py`: repair flow when the gateway rejects the credentials.
+
+**Entity creation**
+
+- `lxp_parser.py`: parses the `.lxp` file (XML, through `defusedxml`).
+- `entity_mapper.py`: turns devices and datapoints into `MappedEntity` objects.
+- `platform_detector.py`: maps a datapoint role to a platform, unit and device
+  class.
+- `override_handler.py`, `overrides.py`: the optional overrides file.
+
+**Runtime**
+
+- `knx_gateway.py`: the connection. It logs in over REST, enables tunneling,
+  starts xknx, sends and receives telegrams, and keeps the connection healthy
+  (see [Connection handling](#connection-handling)).
+- `rest_client.py`: the BAOS REST API client (login, tunneling control).
+- `coordinator.py`: a passive state cache that implements the Home Assistant
+  `DataUpdateCoordinator` interface. It never reads the bus.
+- `entity.py`: base class for all entities (device info, availability).
+- `light.py`, `cover.py`, `climate.py`, `sensor.py`, `binary_sensor.py`: the
+  platforms.
+- `push_view.py`, `push_client.py`: optional external state updates over HTTP or
+  WebSocket.
+
+**Resilience and diagnostics**
+
+- `circuit_breaker.py`: circuit breaker around enabling tunneling and the KNX
+  connection setup (closed, open, half-open).
+- `health_view.py`: the `/api/luxor_living/health` endpoint.
+- `diagnostics.py`: the Home Assistant diagnostics download.
+
+## Data flow
+
+### Startup
+
+1. The user adds the integration and uploads an `.lxp` file. `config_flow.py`
+   validates the file and, for Tunneling, the credentials.
+2. `async_setup_entry` parses the file with `LXPParser` and builds the
+   `MappedEntity` list with `EntityMapper` (applying the overrides file).
+3. `KNXGateway.async_setup` connects. With Tunneling it logs in over REST,
+   releases stale tunneling sessions, enables tunneling and starts xknx. With
+   Routing it starts xknx directly.
+4. The coordinator is created and the platforms are set up.
+5. Each entity registers a telegram listener for its group addresses and reads
+   its status address once (`async_read_group_address`). Reads are spaced out so
+   they do not overload the gateway.
+
+### State updates
+
+State arrives as KNX telegrams. There is no periodic read of the bus.
 
 ```
-Coordinator (every X seconds)
-   ↓
-KNX Gateway.read_group_value()
-   ↓
-REST API call to BAOS: GET /1/groups/1/value
-   ↓
-Parse response
-   ↓
-Coordinator.async_set_updated_data()
-   ↓
-Distribute to listening entities
-   ↓
-Entity state updated in HA
+KNX device ──► IP1 ──► xknx ──► KNXGateway._telegram_received_callback
+                                        │
+                                        ▼
+                               registered entity listeners
+                                        │
+                                        ▼
+                         entity updates its state and writes it to HA
 ```
 
-### User Action Flow
+The same path handles values from the push endpoint and the WebSocket client:
+`process_incoming_value` converts the value and calls the same listeners.
+
+The coordinator's `scan_interval` is only the refresh interval of the Home
+Assistant coordinator object. `_async_update_data` returns the cache and sends
+no read requests. After a connection outage, telegrams that were sent while the
+connection was down are not read again (tracked in
+[#269](https://github.com/phismith91/luxorliving/issues/269)).
+
+### Commands
 
 ```
-User presses light button in HA UI
-   ↓
-Light entity.async_turn_on()
-   ↓
-KNX Gateway.send_telegram()
-   ↓
-REST API call to BAOS: PUT /1/groups/1/value
-   ↓
-BAOS forwards to KNX bus
-   ↓
-Physical light turns on
-   ↓
-Next polling cycle reads updated state
-   ↓
-HA entity state synchronized
+HA service call ──► entity ──► KNXGateway.async_send_telegram ──► xknx ──► IP1 ──► KNX bus
 ```
 
-## Key Design Decisions
+Lights are rate limited (5 commands in one second per entity).
 
-### 1. REST API Over Direct Tunneling
+## Connection handling
 
-**Decision:** Use BAOS REST API instead of direct KNX/IP tunneling
+`KNXGateway` contains the logic that keeps the tunnel usable, because the IP1
+has few tunneling slots and can lock up when stale sessions pile up (see
+[#141](https://github.com/phismith91/luxorliving/issues/141)):
 
-**Rationale:**
+- **Session refresh:** every 4 hours it logs in again so the gateway's session
+  table stays clean.
+- **Reconnect:** on a connection change xknx reconnects; the gateway renews the
+  REST session and tunneling. Repeated disconnects inside a short window force a
+  full refresh.
+- **Zombie watchdog:** every 30 seconds it checks xknx's error counter. If at
+  least 5 new confirmation errors appear in one check window while the tunnel
+  still reports connected, it forces a full reconnect, even if other traffic
+  succeeds. After a reconnect it waits 5 minutes before it can trigger again.
+- **Read pacing:** initial reads and reads after recovery are spaced out and
+  slowed down further after a reconnect.
+- **Repair issue:** a failed refresh is retried with backoff (60 s, doubling, up
+  to 300 s). Only after 3 consecutive failures does a repair issue appear. It is
+  removed as soon as a refresh succeeds or the retry loop ends.
 
-- No KNX/IP tunnel license required
-- Simpler protocol (HTTP instead of binary)
-- Better error handling
-- Works with standard firewalls
-- Easier debugging (HTTP logs)
+## Design decisions
 
-**Trade-off:**
+1. **LXP file as the source of truth.** The `.lxp` file lists every device,
+   channel and group address. The integration does not use the ETS project. It
+   is the primary source. The one addition is sensor discovery: a group address
+   that is not in the LXP and sends at least 3 stable float values (DPT 9)
+   within 10 minutes becomes a sensor. Discovered sensors are stored and loaded
+   again at the next start. Push updates can create them too.
+2. **Telegrams instead of polling.** Reading every address periodically would
+   load the IP1. Entities read once and then follow the telegrams.
+3. **REST only for authentication.** The REST API logs in and enables tunneling.
+   State and commands use KNX/IP, so latency is low. The REST API maps to BAOS
+   datapoints, not to group addresses, so it cannot replace KNX/IP (see the
+   decision record).
+4. **Dependency injection for the mapper.** `EntityMapper` receives its
+   `PlatformDetector` and `OverrideHandler`, which keeps them testable on their
+   own.
+5. **Circuit breaker.** Repeated failures of the REST calls (enabling tunneling)
+   or of the connection setup open the breaker. While it is open, new connection
+   attempts are rejected immediately, which lets the gateway recover instead of
+   being hammered.
 
-- Slightly higher latency (REST overhead)
-- Dependency on BAOS firmware version
+## Security
 
-### 2. Coordinator Pattern
+- The gateway password is stored in the config entry and is never logged. Debug
+  logs list header names only, not their values.
+- The gateway uses a self-signed certificate and an old cipher. The REST client
+  does not verify the certificate. Everything stays inside your own network.
+- The push endpoint does not use Home Assistant's authentication. It checks a
+  shared secret (`token`, `bearer` or `hmac`) and answers `403` otherwise.
+- `.lxp` files are parsed with `defusedxml`.
 
-**Decision:** Use Home Assistant's DataUpdateCoordinator
+## Extending
 
-**Rationale:**
+- **New platform:** add `<platform>.py` modelled on `light.py`, add it to
+  `PLATFORMS` in `__init__.py`, and map the roles in `PlatformDetector` and
+  `EntityMapper`.
+- **New role or unit:** extend the tables in `platform_detector.py`. The
+  [Sensor Platform](SENSOR_PLATFORM.md) page lists the current roles. When you
+  change a role, unit or option name, also update the documents and the
+  changelog.
+- **Overrides:** see the [Advanced Guide](ADVANCED_GUIDE.md).
 
-- Built-in HA pattern (best practice)
-- Automatic error handling
-- Coordinator shares data across entities
-- Retry logic included
-- Memory efficient
+## Tests
 
-**Alternative considered:** Direct REST calls per entity (rejected -
-inefficient)
-
-### 3. LXP over ETS
-
-**Decision:** Parse LXP project files instead of using ETS software
-
-**Rationale:**
-
-- User-friendly (no ETS license needed)
-- Portable (LXP is XML-based)
-- Programmatic parsing possible
-- Works with Theben LUXORPlug software
-
-**Trade-off:**
-
-- ETS-specific features not available
-- Manual address configuration not supported
-
-### 4. Circuit Breaker Protection
-
-**Decision:** Implement circuit breaker pattern for error resilience
-
-**Rationale:**
-
-- Prevents cascading failures
-- Automatic recovery
-- Graceful degradation
-- Monitoring-friendly
-
-**States:**
-
-- **Closed:** Normal operation
-- **Open:** Too many errors, reject calls
-- **Half-Open:** Testing recovery
-
-### 5. Dependency Injection for EntityMapper
-
-**Decision:** Inject PlatformDetector + OverrideHandler into EntityMapper
-
-**Rationale:**
-
-- Single Responsibility Principle
-- Easier testing (can mock dependencies)
-- Reduced coupling
-- Cleaner code structure
-
-## State Management
-
-### Coordinator State Cache
-
-```python
-coordinator.data = {
-    "1/2/3": {  # Group address
-        "value": 255,              # Current brightness
-        "last_update": 1704000000, # Timestamp
-        "type": "5.001"            # DPT type
-    },
-    ...
-}
-```
-
-**Lifetime:**
-
-- Created on first read
-- Updated on every poll
-- Cleared on coordinator reload
-- Persisted during HA session
-
-### Entity-Level State
-
-```python
-@property
-def brightness(self):
-    """Current brightness from coordinator state."""
-    return self.coordinator.data["1/2/3"]["value"]
-```
-
-## Performance Characteristics
-
-### Initialization
-
-- LXP parsing: ~100ms for typical project (100+ devices)
-- Entity creation: ~50ms per 100 entities
-- Total startup: ~200-300ms for full project
-
-### Runtime
-
-- Polling interval: Configurable (default: 30s)
-- Per-entity update: <5ms (state sync only)
-- State reads per cycle: 1 API call to BAOS
-- Memory footprint: ~2-5MB per 100 entities
-
-### Bottlenecks
-
-- REST API latency (100-500ms per call)
-- Network connectivity (timeouts)
-- BAOS firmware performance (response time)
-
-## Extension Points
-
-### Adding New Platforms
-
-1. Create `new_platform.py` (light.py as template)
-2. Implement async_setup_entry()
-3. Create entity class (inherit from HA entity)
-4. Register in `__init__.py`
-
-### Custom Role Mappings
-
-```python
-# PlatformDetector.ROLE_TO_PLATFORM
-"CustomRole": Platform.LIGHT
-```
-
-### Override System
-
-```yaml
-# luxor_living_overrides.yaml
-sensors:
-  - role: "Temperature"
-    address: "1/2/3"
-    name: "Living Room Temp"
-    unit: "°F"
-```
-
-## Testing Strategy
-
-### Unit Tests
-
-- Entity mapper role detection
-- Platform detection logic
-- Override parsing
-- Circuit breaker state transitions
-
-### Integration Tests
-
-- Full LXP → entities flow
-- Coordinator polling
-- Entity state synchronization
-- Config flow validation
-
-### E2E Tests
-
-- Real gateway communication
-- Remote HA instance testing
-- Full user workflow
-
-## Security Considerations
-
-1. **Credentials:** Stored in HA secrets, not in code
-2. **HTTPS:** Enforced for REST API communication
-3. **Input Validation:** All user inputs validated
-4. **Error Messages:** No sensitive data leaked
-5. **Audit Trail:** Repair flows tracked in HA logs
+Unit tests cover the parser, the mapper and the platform detector. Entity and
+config-flow tests use Home Assistant's test harness. `tests/e2e/` runs a device
+matrix from LXP file to entities with golden files, and a fuzz test feeds
+malformed `.lxp` files to the importer. [Tests](TESTS.md) explains the tiers and
+the mutation baseline.
