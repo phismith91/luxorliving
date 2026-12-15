@@ -155,20 +155,10 @@ ssh <HA_USER>@<HA_HOST> \
 
 ## Release Process
 
-The release process is fully automated. See
-`.github/copilot/agent_release_manager.md` for the complete agent-executable
-protocol with trigger phrases, exact commands, and common pitfall fixes.
-
-**Short version (one command to start):**
-
-```bash
-gh workflow run bump-version.yml -f version=X.Y.Z -f push_tag=false
-# Wait for auto-created PR, verify CI green, merge, then push tag:
-git tag vX.Y.Z && git push origin vX.Y.Z
-```
-
-The tag push triggers `release.yml` which builds the ZIP, validates it, and
-publishes the GitHub release automatically.
+Releases go through pull requests and release candidates, and `release.yml`
+publishes them when a tag is pushed. The complete procedure is in
+`docs/RELEASE_OPERATIONS.md`; agents follow
+`.github/copilot/agent_release_manager.md`, which points to it.
 
 ## Security Guidelines
 
@@ -176,10 +166,9 @@ publishes the GitHub release automatically.
 - SSH uses key authentication (no passwords in code)
 - Deployment scripts can be committed (use SSH keys)
 - If credentials accidentally committed:
-  1. Reset git history: `git reset --hard HEAD~N`
-  2. Force push: `git push -f origin main`
-  3. Delete tags if needed
-  4. **Immediately change the compromised credential**
+  1. **Immediately revoke and replace the compromised credential**
+  2. Remove it from the repository through a pull request; `main` does not
+     accept force pushes, and history rewrites need the maintainer
 
 ## Quality Gates
 
@@ -194,10 +183,8 @@ Before any commit/release:
 ## Important Documentation
 
 - `docs/ARCHITECTURE_DECISION.md` - Architecture decisions
-- `docs/INSTALLATION.md` - Installation guide
-- `docs/KNX_IMPLEMENTATION.md` - KNX implementation details
 - `docs/TESTS.md` - Testing documentation
-- `docs/RELEASE_OPERATIONS.md` - Release procedures
+- `docs/RELEASE_OPERATIONS.md` - Release procedure
 - `.github/copilot-instructions.md` - GitHub Copilot deployment workflows
 - `.github/copilot/CONTEXT.md` - Project status & agent coordination
 - `.github/copilot/skills/` - Context engineering skills for multi-agent

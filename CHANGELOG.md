@@ -7,75 +7,316 @@ documented in this file.
 
 ### Changed
 
-- **`scan_interval` is documented as what it is**: the refresh interval of the Home Assistant coordinator. It never read the KNX bus; states arrive as KNX telegrams (entities read their status address once when they are added). The docs no longer promise polling, `manifest.json` now says `iot_class: local_push`, and the unused batch-read helper is removed. The option stays so existing configurations keep working.
+- **One release procedure**: `docs/RELEASE_OPERATIONS.md` now describes the
+  process that actually works (release pull request, release candidate tag,
+  stable promotion). The broken `bump-version.yml`, `deploy_release.sh` and
+  `update_readme_release.sh` are removed, `release_automation.sh` only
+  validates, and `release.yml` refuses a tag that is not on `main`. AGENTS.md,
+  the developer guide and the agent instructions point to it.
+- **`scan_interval` is documented as what it is**: the refresh interval of the
+  Home Assistant coordinator. It never read the KNX bus; states arrive as KNX
+  telegrams (entities read their status address once when they are added). The
+  docs no longer promise polling, `manifest.json` now says
+  `iot_class: local_push`, and the unused batch-read helper is removed. The
+  option stays so existing configurations keep working.
 
 ### Fixed
 
-- **Weather station wind speed has the `wind_speed` device class (#265)**: the M140 wind sensor was created with the unit km/h but without a device class, so Home Assistant could not offer it as a wind sensor or convert the unit. It now uses `wind_speed`. The value and unit are unchanged.
-- **Debug log no longer contains response header values**: the login and tunneling calls logged the full response headers at debug level. Only the header names are logged now, so a cookie or token sent in a header cannot end up in a log you attach to an issue.
+- **Weather station wind speed has the `wind_speed` device class (#265)**: the
+  M140 wind sensor was created with the unit km/h but without a device class, so
+  Home Assistant could not offer it as a wind sensor or convert the unit. It now
+  uses `wind_speed`. The value and unit are unchanged.
+- **Debug log no longer contains response header values**: the login and
+  tunneling calls logged the full response headers at debug level. Only the
+  header names are logged now, so a cookie or token sent in a header cannot end
+  up in a log you attach to an issue.
 
-- **Services `reload` and `list_entities` work with several gateways**: they were registered per config entry, so the last gateway set up overwrote the others, and they were never removed. They are now registered once and look up the loaded gateways when called. Both take an optional `entry_id` to target a single gateway; without it, `reload` reloads all and `list_entities` lists all. `list_entities` now shows the real entity IDs from the entity registry (not `platform.unique_id`), and its platform filter offers the platforms that exist (light, sensor, binary_sensor, climate, cover). The gateway device links to the user guide instead of a missing page.
+- **Services `reload` and `list_entities` work with several gateways**: they
+  were registered per config entry, so the last gateway set up overwrote the
+  others, and they were never removed. They are now registered once and look up
+  the loaded gateways when called. Both take an optional `entry_id` to target a
+  single gateway; without it, `reload` reloads all and `list_entities` lists
+  all. `list_entities` now shows the real entity IDs from the entity registry
+  (not `platform.unique_id`), and its platform filter offers the platforms that
+  exist (light, sensor, binary_sensor, climate, cover). The gateway device links
+  to the user guide instead of a missing page.
 
-- **Weather station M140 is now imported automatically (#258)**: the special handling for the weather station only ran for devices whose name contains "Wetterstation". In an LXP export the device keeps its product name (`M140 Nr.<n>`), so it was skipped. It is now recognised by its application ID (the same for the 230 V and 24 V version), so wind (km/h), rain (`binary_sensor`), temperature and the three brightness values appear without any setup. If you added the station by hand through `luxor_living_overrides.yaml` or template sensors, you can remove those after updating; the new entities have different IDs, so point dashboards and automations at them.
+- **Weather station M140 is now imported automatically (#258)**: the special
+  handling for the weather station only ran for devices whose name contains
+  "Wetterstation". In an LXP export the device keeps its product name
+  (`M140 Nr.<n>`), so it was skipped. It is now recognised by its application ID
+  (the same for the 230 V and 24 V version), so wind (km/h), rain
+  (`binary_sensor`), temperature and the three brightness values appear without
+  any setup. If you added the station by hand through
+  `luxor_living_overrides.yaml` or template sensors, you can remove those after
+  updating; the new entities have different IDs, so point dashboards and
+  automations at them.
 
-- **A malformed number in the LXP file no longer aborts the whole import**: an empty or non-numeric `channel` (or `sensorTyp` / `useCase` parameter, or a bad adapter port) used to raise and make the import fail for every device. The value is now replaced by its default and logged as a warning. Found by the new property-based import test.
+- **A malformed number in the LXP file no longer aborts the whole import**: an
+  empty or non-numeric `channel` (or `sensorTyp` / `useCase` parameter, or a bad
+  adapter port) used to raise and make the import fail for every device. The
+  value is now replaced by its default and logged as a warning. Found by the new
+  property-based import test.
 
-- **Connection flag no longer lies about availability (found by new chaos test harness)**: three more event orders could leave `connected` wrong. (1) A proactive refresh finishing after the IP1 had already dropped the tunnel set `connected=True` while xknx was down. (2) A reconnect re-auth finishing after a newer disconnect did the same. Both now set the flag from the real xknx state. (3) A failed refresh (after `logout()` had switched tunneling off) left every entity unavailable until the next refresh 4 h later; it now retries with backoff (60 s, doubling up to 5 min) until it succeeds. After 3 failed attempts a Repairs notice appears in Home Assistant (Settings → Repairs) so the problem is visible without reading logs; it disappears by itself once the refresh succeeds. The retry also skips its cycle when a reconnect has already restored the session meanwhile (it would otherwise drop the recovered tunnel and other IP1 clients such as LuxorPlay). `enable_tunneling()` now raises `TunnelingError` when the IP1 answers 200 with `{"enabled": false}` instead of reporting success.
+- **Connection flag no longer lies about availability (found by new chaos test
+  harness)**: three more event orders could leave `connected` wrong. (1) A
+  proactive refresh finishing after the IP1 had already dropped the tunnel set
+  `connected=True` while xknx was down. (2) A reconnect re-auth finishing after
+  a newer disconnect did the same. Both now set the flag from the real xknx
+  state. (3) A failed refresh (after `logout()` had switched tunneling off) left
+  every entity unavailable until the next refresh 4 h later; it now retries with
+  backoff (60 s, doubling up to 5 min) until it succeeds. After 3 failed
+  attempts a Repairs notice appears in Home Assistant (Settings → Repairs) so
+  the problem is visible without reading logs; it disappears by itself once the
+  refresh succeeds. The retry also skips its cycle when a reconnect has already
+  restored the session meanwhile (it would otherwise drop the recovered tunnel
+  and other IP1 clients such as LuxorPlay). `enable_tunneling()` now raises
+  `TunnelingError` when the IP1 answers 200 with `{"enabled": false}` instead of
+  reporting success.
 
 ### Tests
 
-- Exhaustive event-sequence harness (`tests/chaos/`): drives a real gateway through every short interleaving of xknx connect/disconnect, gated REST refresh steps (ok or failing) and clock jumps, and checks the `connected` flag after each. It reproduces #247 on the pre-fix code.
+- Exhaustive event-sequence harness (`tests/chaos/`): drives a real gateway
+  through every short interleaving of xknx connect/disconnect, gated REST
+  refresh steps (ok or failing) and clock jumps, and checks the `connected` flag
+  after each. It reproduces #247 on the pre-fix code.
 
 ## [1.2.3] - 2026-11-25
 
 ### Fixed
 
-- **Entities stayed unavailable for hours after a proactive session refresh (#247)**: the refresh cycles the tunnel, and a second `DISCONNECTED` event arriving about 1 s after the refresh finished cleared the connected flag. The following `CONNECTED` event fell into the 30 s reconnect cooldown, which skipped re-auth (correct, the REST session was fresh) but never restored the flag, so every entity stayed unavailable until the next refresh 4 h later, which hit the same race. The cooldown path now marks the gateway connected again, provided xknx still reports `CONNECTED`. A failed refresh cycle now also invalidates that cooldown, so a half-done cycle (logout done, tunneling off on the IP1) can never be reported as connected.
-- **Dimmers came back at 100 % after being switched off and on (#237)**: a turn-on without
-  an explicit brightness always sent 100 %, and the actuator's `Status%` = 0 report on switch-off
-  wiped the stored level. The last non-zero brightness is now tracked and restored. With no known
-  level (light off since HA started) the dimmer is switched via its `OnOff` address, so the
-  actuator applies its own switch-on value. An explicit brightness always wins. Contributed by
-  @Kohbach.
-- **Home Assistant restart switched lights off (#217)**: a push-button sensor mapped onto the
-  central-off / panic group addresses (`5/1/248`, `5/1/249`) got an initial read at startup.
-  Every actuator answered with `0`, and the actuators then reported all lights as off. The
-  gateway now never reads central-function addresses or command addresses shared by several
-  actuators (group switches). Status addresses and an actuator's own command address are
+- **Entities stayed unavailable for hours after a proactive session refresh
+  (#247)**: the refresh cycles the tunnel, and a second `DISCONNECTED` event
+  arriving about 1 s after the refresh finished cleared the connected flag. The
+  following `CONNECTED` event fell into the 30 s reconnect cooldown, which
+  skipped re-auth (correct, the REST session was fresh) but never restored the
+  flag, so every entity stayed unavailable until the next refresh 4 h later,
+  which hit the same race. The cooldown path now marks the gateway connected
+  again, provided xknx still reports `CONNECTED`. A failed refresh cycle now
+  also invalidates that cooldown, so a half-done cycle (logout done, tunneling
+  off on the IP1) can never be reported as connected.
+- **Dimmers came back at 100 % after being switched off and on (#237)**: a
+  turn-on without an explicit brightness always sent 100 %, and the actuator's
+  `Status%` = 0 report on switch-off wiped the stored level. The last non-zero
+  brightness is now tracked and restored. With no known level (light off since
+  HA started) the dimmer is switched via its `OnOff` address, so the actuator
+  applies its own switch-on value. An explicit brightness always wins.
+  Contributed by @Kohbach.
+- **Home Assistant restart switched lights off (#217)**: a push-button sensor
+  mapped onto the central-off / panic group addresses (`5/1/248`, `5/1/249`) got
+  an initial read at startup. Every actuator answered with `0`, and the
+  actuators then reported all lights as off. The gateway now never reads
+  central-function addresses or command addresses shared by several actuators
+  (group switches). Status addresses and an actuator's own command address are
   unaffected.
 
 ## [1.2.2] - 2026-09-29
 
 ### Fixed
 
-- **Zombie-tunnel backlog never drained, permanent 5-minute crash loop (#201)**: the reporter's 2026-09-08 logs show the rc.4 backpressure fix stops the outgoing queue from growing *further*, but never lets it shrink — reads keep skipping "gateway not keeping up" at 50-110 queued telegrams indefinitely, `zombie tunnel detected` fires every ~5 minutes, and each forced reconnect reports "recovery complete" while the same backlog is already back above 50 within a minute. Root cause: nothing paused new reads *before* the backlog built up, and nothing gave the tunnel a quiet window to actually drain right after a reconnect — the integration immediately resumed polling at full rate, refilling the queue as fast as it drained. Fixed: reads now pace at a minimum 150ms spacing (350ms during startup or right after a reconnect), a burst of 3+ confirmation timeouts within 60s pauses all non-essential reads for 120s, and every reconnect/zombie-recovery now gets a 45s read-quiet window followed by 5 minutes of slower "cautious" pacing. Also removes two redundant read patterns that fed the flood: lights and dimmers now read only their preferred status address instead of both status and control, and climate/cover no longer issue a fresh KNX read on every coordinator poll tick.
-- **Cover tilt position inverted (#197)**: KNX `Lamelle%` follows the same 0=open/100=closed convention as `Höhe%` (fixed for main position in v1.1.6), but tilt read/write and the open/close-tilt commands passed values straight through. A closed blind reported `current_tilt_position: 100` instead of `0`, and "open tilt" sent the KNX-closed value (100) while "close tilt" sent the KNX-open value (0) — both commands were inverted. All four paths (`_handle_tilt_update`, `async_set_cover_tilt_position`, `async_open_cover_tilt`, `async_close_cover_tilt`) now apply the same `100 - x` inversion as position.
-- **Zombie-tunnel recovery could permanently kill all self-healing (#201)**: confirmed on two independent field logs (2026-08-10, 2026-08-12) — 6-7 successful zombie recoveries every ~5min, then one `async_setup()` attempt hit `E_NO_MORE_CONNECTIONS` (the just-abandoned tunnel's IP1 slot not freed in time), and from that point on the integration went completely silent: no further zombie/refresh log lines, just `Cannot read - not connected` every minute until a physical bus restart. Root cause: the zombie watchdog and session-refresh background loops are only (re)started inside a *successful* `async_setup()`, and `async_disconnect()` had already cancelled the old watchdog before the failed attempt — nothing was left running to ever retry. `_async_zombie_recover()` now schedules a retry loop on failure that keeps calling `async_setup()` every 60s until it succeeds.
-- **Teardown leaked live xknx instances that occupied every IP1 tunnel slot (#201, rc.4)**: the reporter's 2026-08-14 logs (on rc.3) showed the retry loop working — 42 attempts — but every one dying with `E_NO_MORE_CONNECTIONS`, and 8 tunnel source addresses (15.15.240-247) concurrently flooding GroupValueReads for hours, so bad that even LuxorPlay couldn't steer. Two-part root cause: (1) xknx moves outgoing telegrams from `xknx.telegrams` into an internal second queue (`telegram_queue.outgoing_queue`) which the rate limiter drains at ~1 per 3s on a zombie tunnel — the teardown drain from v1.2.1 only emptied the *first* queue, so `xknx.stop()`'s queue-join hung on the ~1600-telegram backlog (5min zombie window × 171 polled entities) and always hit the 15s stop-timeout; (2) the timeout path then "abandoned" the instance by just dropping the reference — heartbeat, auto-reconnect task, and transport kept running, each leaked instance held (and on flush re-grabbed within 3s) an IP1 tunnel slot forever and kept transmitting its backlog for ~80min. Eight recovery cycles = all 8 IP1 slots occupied by our own zombies = permanent `E_NO_MORE_CONNECTIONS`. Fixed: teardown now drains *both* queues (so `stop()` completes normally), and if `stop()` still times out the tunnel interface is force-closed via `knxip_interface.stop()` (DisconnectRequest + reconnect-task stop + transport close — the IP1 slot is actually released) instead of abandoned alive.
-- **No backpressure on entity-poll reads (#201, rc.4)**: during a zombie window entity polling queued ~17× faster than the rate limiter drained, building the doomed backlog that caused the hang above. Reads are now skipped (WARNING, rate-limited) while 50+ telegrams are already queued outgoing; the next poll cycle retries once the backlog clears.
-- **Log hygiene for connect failures (#201, rc.4)**: repeated identical connect failures now log the full traceback only once (42 identical `E_NO_MORE_CONNECTIONS` tracebacks drowned the reporter's 2026-08-14 log); the zombie-detection WARNING now includes the outgoing-queue depth; the retry loop logs its attempt number; dropped-telegram counts are logged at teardown.
+- **Zombie-tunnel backlog never drained, permanent 5-minute crash loop (#201)**:
+  the reporter's 2026-09-08 logs show the rc.4 backpressure fix stops the
+  outgoing queue from growing _further_, but never lets it shrink — reads keep
+  skipping "gateway not keeping up" at 50-110 queued telegrams indefinitely,
+  `zombie tunnel detected` fires every ~5 minutes, and each forced reconnect
+  reports "recovery complete" while the same backlog is already back above 50
+  within a minute. Root cause: nothing paused new reads _before_ the backlog
+  built up, and nothing gave the tunnel a quiet window to actually drain right
+  after a reconnect — the integration immediately resumed polling at full rate,
+  refilling the queue as fast as it drained. Fixed: reads now pace at a minimum
+  150ms spacing (350ms during startup or right after a reconnect), a burst of 3+
+  confirmation timeouts within 60s pauses all non-essential reads for 120s, and
+  every reconnect/zombie-recovery now gets a 45s read-quiet window followed by 5
+  minutes of slower "cautious" pacing. Also removes two redundant read patterns
+  that fed the flood: lights and dimmers now read only their preferred status
+  address instead of both status and control, and climate/cover no longer issue
+  a fresh KNX read on every coordinator poll tick.
+- **Cover tilt position inverted (#197)**: KNX `Lamelle%` follows the same
+  0=open/100=closed convention as `Höhe%` (fixed for main position in v1.1.6),
+  but tilt read/write and the open/close-tilt commands passed values straight
+  through. A closed blind reported `current_tilt_position: 100` instead of `0`,
+  and "open tilt" sent the KNX-closed value (100) while "close tilt" sent the
+  KNX-open value (0) — both commands were inverted. All four paths
+  (`_handle_tilt_update`, `async_set_cover_tilt_position`,
+  `async_open_cover_tilt`, `async_close_cover_tilt`) now apply the same
+  `100 - x` inversion as position.
+- **Zombie-tunnel recovery could permanently kill all self-healing (#201)**:
+  confirmed on two independent field logs (2026-08-10, 2026-08-12) — 6-7
+  successful zombie recoveries every ~5min, then one `async_setup()` attempt hit
+  `E_NO_MORE_CONNECTIONS` (the just-abandoned tunnel's IP1 slot not freed in
+  time), and from that point on the integration went completely silent: no
+  further zombie/refresh log lines, just `Cannot read - not connected` every
+  minute until a physical bus restart. Root cause: the zombie watchdog and
+  session-refresh background loops are only (re)started inside a _successful_
+  `async_setup()`, and `async_disconnect()` had already cancelled the old
+  watchdog before the failed attempt — nothing was left running to ever retry.
+  `_async_zombie_recover()` now schedules a retry loop on failure that keeps
+  calling `async_setup()` every 60s until it succeeds.
+- **Teardown leaked live xknx instances that occupied every IP1 tunnel slot
+  (#201, rc.4)**: the reporter's 2026-08-14 logs (on rc.3) showed the retry loop
+  working — 42 attempts — but every one dying with `E_NO_MORE_CONNECTIONS`, and
+  8 tunnel source addresses (15.15.240-247) concurrently flooding
+  GroupValueReads for hours, so bad that even LuxorPlay couldn't steer. Two-part
+  root cause: (1) xknx moves outgoing telegrams from `xknx.telegrams` into an
+  internal second queue (`telegram_queue.outgoing_queue`) which the rate limiter
+  drains at ~1 per 3s on a zombie tunnel — the teardown drain from v1.2.1 only
+  emptied the _first_ queue, so `xknx.stop()`'s queue-join hung on the
+  ~1600-telegram backlog (5min zombie window × 171 polled entities) and always
+  hit the 15s stop-timeout; (2) the timeout path then "abandoned" the instance
+  by just dropping the reference — heartbeat, auto-reconnect task, and transport
+  kept running, each leaked instance held (and on flush re-grabbed within 3s) an
+  IP1 tunnel slot forever and kept transmitting its backlog for ~80min. Eight
+  recovery cycles = all 8 IP1 slots occupied by our own zombies = permanent
+  `E_NO_MORE_CONNECTIONS`. Fixed: teardown now drains _both_ queues (so `stop()`
+  completes normally), and if `stop()` still times out the tunnel interface is
+  force-closed via `knxip_interface.stop()` (DisconnectRequest + reconnect-task
+  stop + transport close — the IP1 slot is actually released) instead of
+  abandoned alive.
+- **No backpressure on entity-poll reads (#201, rc.4)**: during a zombie window
+  entity polling queued ~17× faster than the rate limiter drained, building the
+  doomed backlog that caused the hang above. Reads are now skipped (WARNING,
+  rate-limited) while 50+ telegrams are already queued outgoing; the next poll
+  cycle retries once the backlog clears.
+- **Log hygiene for connect failures (#201, rc.4)**: repeated identical connect
+  failures now log the full traceback only once (42 identical
+  `E_NO_MORE_CONNECTIONS` tracebacks drowned the reporter's 2026-08-14 log); the
+  zombie-detection WARNING now includes the outgoing-queue depth; the retry loop
+  logs its attempt number; dropped-telegram counts are logged at teardown.
 
 ## [1.2.1] - 2026-07-26
 
 ### Added
 
-- **H6 cooling-mode support**: H6 climate entities now support cooling in addition to heating when the `UmschaltenHeitzenKühlen` (heating/cooling mode-switch) datapoint is present. The reporter's setup with ION8 T10 mode-switch controlling H6 devices (511, 512, 513) is fully supported. Mode-switch control sends binary telegram: 1 for heating, 0 for cooling.
+- **H6 cooling-mode support**: H6 climate entities now support cooling in
+  addition to heating when the `UmschaltenHeitzenKühlen` (heating/cooling
+  mode-switch) datapoint is present. The reporter's setup with ION8 T10
+  mode-switch controlling H6 devices (511, 512, 513) is fully supported.
+  Mode-switch control sends binary telegram: 1 for heating, 0 for cooling.
 
 ### Fixed
 
-- **IP1 tunneling slot exhaustion**: Unclean HA shutdowns left stale tunneling slots on the IP1 (up to 4 slots, then lockup). `enable_tunneling()` now calls `disable_tunneling()` first to flush any orphaned sessions from previous crashed HA instances. Diagnostics added: log prints connected client count and slot saturation state on startup.
-- **Mid-uptime slot exhaustion (rc.4)**: The startup flush above only ran once per HA restart. Orphaned slots from other clients (a crashed prior instance, LuxorPlay) can still accumulate during a single long uptime and freeze the bus after ~24-72h without HA ever seeing a disconnect — confirmed on the reporter's 2026-06-30 log (~30h uptime, continuous `L_DATA_CON` confirmation timeouts, no disconnect logged, required a physical KNX restart). The existing 4h proactive `_session_refresh_loop` now also calls `disable_tunneling()` before re-login, so it actually clears device-wide orphaned slots instead of only cycling its own session. Slot-saturation diagnostics now log at WARNING (visible in default HA logs) once slots are at/over capacity, instead of only at DEBUG/INFO which most bug-report logs don't include.
-- **Zombie-tunnel watchdog**: The IP1 tunnel can report CONNECTED for hours while every outgoing telegram fails its L_DATA_CON confirmation, with xknx's own heartbeat never detecting a real disconnect (confirmed on a 2026-07-10 log: ~20 confirmation timeouts/min for 9h, unaffected by the existing periodic REST-session flush from #180, which only cycles the REST layer, not the xknx tunnel object). A new watchdog polls xknx's `cemi_count_outgoing_error` counter every 30s and forces a full REST+KNX reconnect if it jumps by 5+ in one window, with a 5-minute cooldown to avoid reconnect storms. Also serializes the recovery cycle against the periodic session refresh and against integration unload, so a reload during an in-flight recovery can't leak a connection or background tasks.
-- **Wetterstation "Vorne" sensor mislabeled as "Mitte"**: Theben's own KNX product definition (ComObject 0 "Helligkeitswert vorne", parameter enum "Sensor vorne") has no "Mitte" position — only vorne/links/rechts. The front-facing brightness sensor's display name is now "Helligkeit Vorne" instead of "Helligkeit Mitte". Also escalated the two periodic-refresh success log lines from INFO to WARNING so they're visible in default HA log exports.
-- **Zombie-recovery could deadlock `_session_lock` forever**: confirmed on the reporter's 2026-07-17 log — the rc.5 zombie-tunnel watchdog fired every 5 minutes for 3h40 straight with no completion or failure ever logged, because its very first recovery attempt hung inside `async_disconnect()`/`async_setup()` (xknx has no internal timeout for a tunnel that stops acking at the protocol level) while still holding `_session_lock`. Every later recovery attempt, and the unrelated 4h periodic proactive refresh, then blocked on that same lock indefinitely — the watchdog meant to self-heal this exact failure mode instead permanently disabled all self-healing once it occurred. `_async_zombie_recover()` now bounds the disconnect+setup cycle with a 120s timeout (`ZOMBIE_RECOVERY_TIMEOUT`); on timeout the lock is released and the failure is logged so the next detection/refresh cycle can retry.
-- **Zombie-detection diagnostics**: the flood onset in the reporter's 2026-07-17 log had no preceding event in the WARNING-level export — impossible to tell what triggered it. The detection WARNING now includes the incoming-CEMI count for the same 30s window and the age of the last incoming telegram (distinguishes "bus fully dead" from "only the ack path broken"), recovery snapshots the IP1 slot status via REST before teardown (visible when saturated — and taken while the evidence still exists), and a *failing* slot-status query now logs at WARNING instead of being silently swallowed: on 2026-07-07 the IP1's REST port died alongside the tunnel, so "REST unreachable at detection time" is itself a diagnostic answer.
-- **`async_disconnect()` could hang forever inside `xknx.stop()` on a zombie tunnel** (the exact hang behind the deadlock above): `xknx.stop()` joins the outgoing telegram queue before returning, but on a zombie tunnel the queue consumer only drains ~1 telegram per 3s (each burns its full L_DATA_CON confirmation timeout) — and because `_connected` was only set `False` at the *end* of `async_disconnect()`, entity polling kept refilling the queue throughout the teardown (visible in the 2026-07-17 log as an uninterrupted GroupValueRead flood every ~3s for 4h straight, across 45 zombie detections). The queue never emptied, so `stop()` never returned. Three-part fix: `_connected = False` is now set *first* (rejects new sends immediately), the queued telegram backlog is dropped before `stop()` (each pending telegram would only burn its confirmation timeout anyway), and `stop()` itself is bounded by a 15s timeout (`XKNX_STOP_TIMEOUT`) — on expiry the instance is abandoned and the next `async_setup()` flushes its stale IP1 slot via the existing device-wide `disable_tunneling()`.
-- **Zombie watchdog could silently skip its first-ever detection on a freshly booted host**: `_last_zombie_reconnect_at` used `0.0` as its "never fired" sentinel, but `time.monotonic()` is not guaranteed to start high — on a host/container with low uptime, `now - 0.0 < ZOMBIE_RECONNECT_COOLDOWN` (5 min) can be true even though no reconnect has ever happened, discarding the very first real zombie detection after an HA restart. Caught by CI (`pr #182`, "Run Tests" failing nondeterministically depending on runner uptime) rather than in the field. Sentinel changed to `-ZOMBIE_RECONNECT_COOLDOWN`, which is mathematically guaranteed to always clear the cooldown check regardless of `time.monotonic()`'s value.
-- **H6 heat/cool state not synced across shared mode-switch GA**: `UmschaltenHeitzenKühlen` drives every H6 device on the bus at once, but no H6 entity listened for the telegram itself — only the entity that sent the command updated locally, so sibling devices on the same switch kept showing stale heat/cool mode after a physical or HA-triggered change (confirmed by the reporter, #141: switching one H6 to cooling switches all of them physically, but HA only reflects it on the one commanded). Registers a KNX listener on the mode-switch GA (same pattern as Istwert/Sollwert/WindowContact) and updates `hvac_mode` from incoming telegrams, without touching the local-only OFF pseudo-state.
-- **Wetterstation Helligkeit sensors still wrong after the rc.5 naming fix**: rc.5 only renamed "Mitte" to "Vorne", the underlying values were never actually verified. The reporter (#141) confirmed via a live side-by-side comparison against LuxorPlay that it's a 3-way rotation, not a simple two-way swap: role `HelligkeitMitte` is physically "Links", role `HelligkeitLinks` is physically "Rechts", role `HelligkeitRechts` is physically "Vorne". Corrected the role→name mapping accordingly.
-- **Diagnostics export capped at 50 entities**: installs with ~160 entities (#141) were silently losing most of their entity list in "Download Diagnostics" exports. Cap raised to 200.
-- **H6 heat/cool sync still broken after the previous fix**: the mode-switch listener above only fires for telegrams genuinely arriving from the bus — xknx never redelivers our own outgoing writes as incoming (confirmed in xknx's `TelegramQueueCallback`, which filters out `TelegramDirection.OUTGOING` by default), so commanding one H6 from HA still only updated that entity, exactly as the reporter reported on rc.9 ("only the bathroom shows cooling, the others stay heating"). `async_set_hvac_mode()` now explicitly fans the value out to sibling listeners via `process_incoming_value()` right after sending, without touching the global outgoing-telegram callback (which also drives zombie-tunnel bus-liveness detection and must not fire on our own sends). Also fixed `process_incoming_value()` itself, which never normalized the group address before looking up listeners — it happened to work for its existing webhook/push callers (which already pass normalized "x/y/z" strings) but silently matched nothing when passed a raw int address.
-- **Wetterstation rotation overshot by one step**: the 3-way rotation above turned out to be one step too far — the reporter's rc.9 test showed `HelligkeitLinks`/`HelligkeitRechts` now labeled "Rechts"/"Vorne" instead of "Vorne"/"Rechts". Only `HelligkeitMitte` → "Links" was actually correct; `HelligkeitLinks` and `HelligkeitRechts` should not have moved from their original roles. Corrected to `HelligkeitMitte`→"Links", `HelligkeitLinks`→"Vorne", `HelligkeitRechts`→"Rechts".
+- **IP1 tunneling slot exhaustion**: Unclean HA shutdowns left stale tunneling
+  slots on the IP1 (up to 4 slots, then lockup). `enable_tunneling()` now calls
+  `disable_tunneling()` first to flush any orphaned sessions from previous
+  crashed HA instances. Diagnostics added: log prints connected client count and
+  slot saturation state on startup.
+- **Mid-uptime slot exhaustion (rc.4)**: The startup flush above only ran once
+  per HA restart. Orphaned slots from other clients (a crashed prior instance,
+  LuxorPlay) can still accumulate during a single long uptime and freeze the bus
+  after ~24-72h without HA ever seeing a disconnect — confirmed on the
+  reporter's 2026-06-30 log (~30h uptime, continuous `L_DATA_CON` confirmation
+  timeouts, no disconnect logged, required a physical KNX restart). The existing
+  4h proactive `_session_refresh_loop` now also calls `disable_tunneling()`
+  before re-login, so it actually clears device-wide orphaned slots instead of
+  only cycling its own session. Slot-saturation diagnostics now log at WARNING
+  (visible in default HA logs) once slots are at/over capacity, instead of only
+  at DEBUG/INFO which most bug-report logs don't include.
+- **Zombie-tunnel watchdog**: The IP1 tunnel can report CONNECTED for hours
+  while every outgoing telegram fails its L_DATA_CON confirmation, with xknx's
+  own heartbeat never detecting a real disconnect (confirmed on a 2026-07-10
+  log: ~20 confirmation timeouts/min for 9h, unaffected by the existing periodic
+  REST-session flush from #180, which only cycles the REST layer, not the xknx
+  tunnel object). A new watchdog polls xknx's `cemi_count_outgoing_error`
+  counter every 30s and forces a full REST+KNX reconnect if it jumps by 5+ in
+  one window, with a 5-minute cooldown to avoid reconnect storms. Also
+  serializes the recovery cycle against the periodic session refresh and against
+  integration unload, so a reload during an in-flight recovery can't leak a
+  connection or background tasks.
+- **Wetterstation "Vorne" sensor mislabeled as "Mitte"**: Theben's own KNX
+  product definition (ComObject 0 "Helligkeitswert vorne", parameter enum
+  "Sensor vorne") has no "Mitte" position — only vorne/links/rechts. The
+  front-facing brightness sensor's display name is now "Helligkeit Vorne"
+  instead of "Helligkeit Mitte". Also escalated the two periodic-refresh success
+  log lines from INFO to WARNING so they're visible in default HA log exports.
+- **Zombie-recovery could deadlock `_session_lock` forever**: confirmed on the
+  reporter's 2026-07-17 log — the rc.5 zombie-tunnel watchdog fired every 5
+  minutes for 3h40 straight with no completion or failure ever logged, because
+  its very first recovery attempt hung inside
+  `async_disconnect()`/`async_setup()` (xknx has no internal timeout for a
+  tunnel that stops acking at the protocol level) while still holding
+  `_session_lock`. Every later recovery attempt, and the unrelated 4h periodic
+  proactive refresh, then blocked on that same lock indefinitely — the watchdog
+  meant to self-heal this exact failure mode instead permanently disabled all
+  self-healing once it occurred. `_async_zombie_recover()` now bounds the
+  disconnect+setup cycle with a 120s timeout (`ZOMBIE_RECOVERY_TIMEOUT`); on
+  timeout the lock is released and the failure is logged so the next
+  detection/refresh cycle can retry.
+- **Zombie-detection diagnostics**: the flood onset in the reporter's 2026-07-17
+  log had no preceding event in the WARNING-level export — impossible to tell
+  what triggered it. The detection WARNING now includes the incoming-CEMI count
+  for the same 30s window and the age of the last incoming telegram
+  (distinguishes "bus fully dead" from "only the ack path broken"), recovery
+  snapshots the IP1 slot status via REST before teardown (visible when saturated
+  — and taken while the evidence still exists), and a _failing_ slot-status
+  query now logs at WARNING instead of being silently swallowed: on 2026-07-07
+  the IP1's REST port died alongside the tunnel, so "REST unreachable at
+  detection time" is itself a diagnostic answer.
+- **`async_disconnect()` could hang forever inside `xknx.stop()` on a zombie
+  tunnel** (the exact hang behind the deadlock above): `xknx.stop()` joins the
+  outgoing telegram queue before returning, but on a zombie tunnel the queue
+  consumer only drains ~1 telegram per 3s (each burns its full L_DATA_CON
+  confirmation timeout) — and because `_connected` was only set `False` at the
+  _end_ of `async_disconnect()`, entity polling kept refilling the queue
+  throughout the teardown (visible in the 2026-07-17 log as an uninterrupted
+  GroupValueRead flood every ~3s for 4h straight, across 45 zombie detections).
+  The queue never emptied, so `stop()` never returned. Three-part fix:
+  `_connected = False` is now set _first_ (rejects new sends immediately), the
+  queued telegram backlog is dropped before `stop()` (each pending telegram
+  would only burn its confirmation timeout anyway), and `stop()` itself is
+  bounded by a 15s timeout (`XKNX_STOP_TIMEOUT`) — on expiry the instance is
+  abandoned and the next `async_setup()` flushes its stale IP1 slot via the
+  existing device-wide `disable_tunneling()`.
+- **Zombie watchdog could silently skip its first-ever detection on a freshly
+  booted host**: `_last_zombie_reconnect_at` used `0.0` as its "never fired"
+  sentinel, but `time.monotonic()` is not guaranteed to start high — on a
+  host/container with low uptime, `now - 0.0 < ZOMBIE_RECONNECT_COOLDOWN` (5
+  min) can be true even though no reconnect has ever happened, discarding the
+  very first real zombie detection after an HA restart. Caught by CI (`pr #182`,
+  "Run Tests" failing nondeterministically depending on runner uptime) rather
+  than in the field. Sentinel changed to `-ZOMBIE_RECONNECT_COOLDOWN`, which is
+  mathematically guaranteed to always clear the cooldown check regardless of
+  `time.monotonic()`'s value.
+- **H6 heat/cool state not synced across shared mode-switch GA**:
+  `UmschaltenHeitzenKühlen` drives every H6 device on the bus at once, but no H6
+  entity listened for the telegram itself — only the entity that sent the
+  command updated locally, so sibling devices on the same switch kept showing
+  stale heat/cool mode after a physical or HA-triggered change (confirmed by the
+  reporter, #141: switching one H6 to cooling switches all of them physically,
+  but HA only reflects it on the one commanded). Registers a KNX listener on the
+  mode-switch GA (same pattern as Istwert/Sollwert/WindowContact) and updates
+  `hvac_mode` from incoming telegrams, without touching the local-only OFF
+  pseudo-state.
+- **Wetterstation Helligkeit sensors still wrong after the rc.5 naming fix**:
+  rc.5 only renamed "Mitte" to "Vorne", the underlying values were never
+  actually verified. The reporter (#141) confirmed via a live side-by-side
+  comparison against LuxorPlay that it's a 3-way rotation, not a simple two-way
+  swap: role `HelligkeitMitte` is physically "Links", role `HelligkeitLinks` is
+  physically "Rechts", role `HelligkeitRechts` is physically "Vorne". Corrected
+  the role→name mapping accordingly.
+- **Diagnostics export capped at 50 entities**: installs with ~160 entities
+  (#141) were silently losing most of their entity list in "Download
+  Diagnostics" exports. Cap raised to 200.
+- **H6 heat/cool sync still broken after the previous fix**: the mode-switch
+  listener above only fires for telegrams genuinely arriving from the bus — xknx
+  never redelivers our own outgoing writes as incoming (confirmed in xknx's
+  `TelegramQueueCallback`, which filters out `TelegramDirection.OUTGOING` by
+  default), so commanding one H6 from HA still only updated that entity, exactly
+  as the reporter reported on rc.9 ("only the bathroom shows cooling, the others
+  stay heating"). `async_set_hvac_mode()` now explicitly fans the value out to
+  sibling listeners via `process_incoming_value()` right after sending, without
+  touching the global outgoing-telegram callback (which also drives
+  zombie-tunnel bus-liveness detection and must not fire on our own sends). Also
+  fixed `process_incoming_value()` itself, which never normalized the group
+  address before looking up listeners — it happened to work for its existing
+  webhook/push callers (which already pass normalized "x/y/z" strings) but
+  silently matched nothing when passed a raw int address.
+- **Wetterstation rotation overshot by one step**: the 3-way rotation above
+  turned out to be one step too far — the reporter's rc.9 test showed
+  `HelligkeitLinks`/`HelligkeitRechts` now labeled "Rechts"/"Vorne" instead of
+  "Vorne"/"Rechts". Only `HelligkeitMitte` → "Links" was actually correct;
+  `HelligkeitLinks` and `HelligkeitRechts` should not have moved from their
+  original roles. Corrected to `HelligkeitMitte`→"Links",
+  `HelligkeitLinks`→"Vorne", `HelligkeitRechts`→"Rechts".
 
 ## [1.2.0] - 2026-06-18
 
@@ -85,24 +326,25 @@ Pre-release (`v1.2.0-rc.5`). Includes critical fixes for TLS and tunneling. rc.4
 
 - **Push forwarder no longer downgrades TLS**: `v1.2.0-rc.3` made `PushClient`
   use `async_get_clientsession(hass, verify_ssl=False, ssl_cipher=INSECURE)` —
-  but `push_ws_url` is a user-configured forwarder, **not** the IP1. That blanket
-  application disabled certificate verification and lowered the cipher security
-  level for an arbitrary, possibly internet-facing, token-authenticated endpoint
-  (MITM / token-theft risk). `PushClient` now uses HA's standard shared session
-  with full TLS verification. The IP1 legacy-TLS posture is confined to the three
-  IP1-REST call sites (`knx_gateway`, `config_flow`, `repairs`). Only entries
-  with `push_ws_url` configured were affected. Guarded by
+  but `push_ws_url` is a user-configured forwarder, **not** the IP1. That
+  blanket application disabled certificate verification and lowered the cipher
+  security level for an arbitrary, possibly internet-facing, token-authenticated
+  endpoint (MITM / token-theft risk). `PushClient` now uses HA's standard shared
+  session with full TLS verification. The IP1 legacy-TLS posture is confined to
+  the three IP1-REST call sites (`knx_gateway`, `config_flow`, `repairs`). Only
+  entries with `push_ws_url` configured were affected. Guarded by
   `test_push_client_does_not_downgrade_tls`.
 
 ### Fixed (rc.4)
 
-- **Request timeouts on the injected session**: `login`/`logout`/`enable_tunneling`
-  now pass an explicit per-request `timeout` (30 s). The owned session set this at
-  session level; HA's shared session uses aiohttp's defaults (total 300 s), so the
-  explicit timeout restores the intended 30 s ceiling on the injected path.
-- **`_async_forced_refresh` error handling**: the fire-and-forget REST-refresh task
-  now catches exceptions (like `_async_on_reconnect`) instead of surfacing an
-  unhandled task error when a refresh login fails.
+- **Request timeouts on the injected session**:
+  `login`/`logout`/`enable_tunneling` now pass an explicit per-request `timeout`
+  (30 s). The owned session set this at session level; HA's shared session uses
+  aiohttp's defaults (total 300 s), so the explicit timeout restores the
+  intended 30 s ceiling on the injected path.
+- **`_async_forced_refresh` error handling**: the fire-and-forget REST-refresh
+  task now catches exceptions (like `_async_on_reconnect`) instead of surfacing
+  an unhandled task error when a refresh login fails.
 
 ### Fixed
 
@@ -117,13 +359,14 @@ Pre-release (`v1.2.0-rc.5`). Includes critical fixes for TLS and tunneling. rc.4
 ### Added
 
 - **Platinum quality scale — inject websession (done correctly)**: the REST
-  client (`BAOSRestClient`) and `PushClient` again accept Home Assistant's shared
-  session, now obtained with `async_get_clientsession(hass, verify_ssl=False,
-  ssl_cipher=SSLCipherList.INSECURE)`. `SSLCipherList.INSECURE` resolves to
-  `"DEFAULT:@SECLEVEL=0"`, so the shared session speaks the IP1's legacy TLS —
-  the missing parameter that broke `v1.2.0-rc.1`. Wired through `knx_gateway.py`,
-  `config_flow.py`, `repairs.py` and `push_client.py`. The owned-session path is
-  kept as a fallback (same `@SECLEVEL=0` context).
+  client (`BAOSRestClient`) and `PushClient` again accept Home Assistant's
+  shared session, now obtained with
+  `async_get_clientsession(hass, verify_ssl=False, ssl_cipher=SSLCipherList.INSECURE)`.
+  `SSLCipherList.INSECURE` resolves to `"DEFAULT:@SECLEVEL=0"`, so the shared
+  session speaks the IP1's legacy TLS — the missing parameter that broke
+  `v1.2.0-rc.1`. Wired through `knx_gateway.py`, `config_flow.py`, `repairs.py`
+  and `push_client.py`. The owned-session path is kept as a fallback (same
+  `@SECLEVEL=0` context).
 - **Regression guards** (`test_inject_ssl_cipher.py`, gated suite): assert
   `_make_ssl_context` sets `@SECLEVEL=0` + `CERT_NONE`, that the string matches
   HA's `SSLCipherList.INSECURE`, and that every injection call site passes
@@ -157,8 +400,8 @@ published as a fallback.
   tripped Home Assistant's "logging too frequently" limiter. Demoted to DEBUG.
 - **Config-flow broken description text**: the `gateway` step's error-redisplay
   paths (`invalid_auth`, `cannot_connect`) did not pass the `project_name`
-  description placeholder, producing `MISSING_VALUE`/`MISSING_TRANSLATION` in the
-  UI on every failed connection attempt. All re-display paths now pass it.
+  description placeholder, producing `MISSING_VALUE`/`MISSING_TRANSLATION` in
+  the UI on every failed connection attempt. All re-display paths now pass it.
 - **Startup warning spam**: multi-channel devices (e.g. climate controllers with
   several channels under one `device_id`) collide on `unique_id` by design; the
   disambiguation guard logged one WARNING per collision on every startup.
@@ -186,10 +429,10 @@ published as a fallback.
 
 ## [1.1.15] - 2026-06-13
 
-Pre-release (`v1.1.15-rc.1`). Bundles the post-1.1.14 security, entity, and hygiene fixes plus a
-fully green gated test suite. Two quality-scale items (Gold stale-device
-handling via `async_remove_config_entry_device`, Platinum websession injection)
-are deferred to separate branches.
+Pre-release (`v1.1.15-rc.1`). Bundles the post-1.1.14 security, entity, and
+hygiene fixes plus a fully green gated test suite. Two quality-scale items (Gold
+stale-device handling via `async_remove_config_entry_device`, Platinum
+websession injection) are deferred to separate branches.
 
 ### Security
 
@@ -220,10 +463,10 @@ are deferred to separate branches.
   `cover.py`).
 - **Climate setpoint clobber**: `set_hvac_mode(OFF)` called
   `set_temperature(min_temp)`, overwriting `_attr_target_temperature` so HEAT
-  restored 5 °C. The setpoint is now saved and min_temp sent straight to the bus;
-  HEAT restores the saved value.
-- **Setup retry**: an unreachable gateway returned `False` (no retry). Now raises
-  `ConfigEntryNotReady` outside simulation so HA retries.
+  restored 5 °C. The setpoint is now saved and min_temp sent straight to the
+  bus; HEAT restores the saved value.
+- **Setup retry**: an unreachable gateway returned `False` (no retry). Now
+  raises `ConfigEntryNotReady` outside simulation so HA retries.
 - **config_flow socket leak**: the routing probe ran a blocking
   `socket.create_connection` on the event loop and never closed the socket. Now
   via `async_add_executor_job` + `sock.close()`.
@@ -237,9 +480,9 @@ are deferred to separate branches.
 ### Removed
 
 - **Dead `switch` platform**: no LXP role maps to `Platform.SWITCH`
-  (`OnOff`/`SchaltenOnOff` → `LIGHT`), so the platform produced zero entities and
-  `LuxorLivingSwitch` (~230 lines) was unreachable. Verified against 4 real LXP
-  files + the ETS5 product DB. Dropped from `PLATFORMS`.
+  (`OnOff`/`SchaltenOnOff` → `LIGHT`), so the platform produced zero entities
+  and `LuxorLivingSwitch` (~230 lines) was unreachable. Verified against 4 real
+  LXP files + the ETS5 product DB. Dropped from `PLATFORMS`.
 
 ### Changed
 
@@ -263,21 +506,21 @@ are deferred to separate branches.
 
 ### Fixed
 
-- **H6 multi-channel unique_id collision (issue #141 regression)**: All
-  channels of a Theben H6 climate actuator shared the same `unique_id` when
-  the `UmschaltenHeitzenKühlen` datapoint (10247) appeared first in the LXP
-  file's datapoint map. Home Assistant silently dropped all but the first
-  entity, leaving 5 of 6 H6 channels invisible. A new post-processing pass in
+- **H6 multi-channel unique_id collision (issue #141 regression)**: All channels
+  of a Theben H6 climate actuator shared the same `unique_id` when the
+  `UmschaltenHeitzenKühlen` datapoint (10247) appeared first in the LXP file's
+  datapoint map. Home Assistant silently dropped all but the first entity,
+  leaving 5 of 6 H6 channels invisible. A new post-processing pass in
   `EntityMapper._deduplicate_unique_ids()` detects same-platform collisions and
   appends a `_ch{n}` suffix to duplicates. The first claimant retains its
   original id (existing registry entries survive upgrade).
 
-- **KNX reconnect watchdog — proactive REST refresh after repeated disconnects**:
-  When xknx fails to reconnect (5 DISCONNECTED events in 60 s without a
-  CONNECTED), the integration now immediately triggers a forced REST
-  logout+login+enable_tunneling cycle without waiting up to 4 h for the
-  periodic session-refresh timer. This resolves the long outage a user reported
-  where a spontaneous IP1 disconnect caused a 3.5 h bus-freeze.
+- **KNX reconnect watchdog — proactive REST refresh after repeated
+  disconnects**: When xknx fails to reconnect (5 DISCONNECTED events in 60 s
+  without a CONNECTED), the integration now immediately triggers a forced REST
+  logout+login+enable_tunneling cycle without waiting up to 4 h for the periodic
+  session-refresh timer. This resolves the long outage a user reported where a
+  spontaneous IP1 disconnect caused a 3.5 h bus-freeze.
 
 - **Logout-feedback-loop guard (timestamp guard)**: `_async_on_reconnect` now
   skips re-auth if a REST refresh completed less than 30 s ago. Without this
@@ -285,16 +528,16 @@ are deferred to separate branches.
   reconnected, CONNECTED fired, `_async_on_reconnect` called `logout` again —
   cycling 3× before the session lock stopped it.
 
-- **Rate-limited "Cannot read - not connected" log**: The error is now logged
-  at ERROR level at most once per 60 s; subsequent calls within the window log
-  at DEBUG. During the 3.5 h outage this message appeared 44,820 times and
-  flooded the HA log, masking the real reconnect failure.
+- **Rate-limited "Cannot read - not connected" log**: The error is now logged at
+  ERROR level at most once per 60 s; subsequent calls within the window log at
+  DEBUG. During the 3.5 h outage this message appeared 44,820 times and flooded
+  the HA log, masking the real reconnect failure.
 
 ### Added
 
-- Regression test suite for large-climate LXP file: verifies 26 climate entities (H6
-  and R718 channels), correct per-device counts, and no same-platform unique_id
-  collisions across all 5 entity platforms.
+- Regression test suite for large-climate LXP file: verifies 26 climate entities
+  (H6 and R718 channels), correct per-device counts, and no same-platform
+  unique_id collisions across all 5 entity platforms.
 
 ## [1.1.13] - 2026-06-07
 
@@ -308,9 +551,9 @@ are deferred to separate branches.
   return `403`. Token and Bearer auth methods additionally reject if no token is
   configured (previously silently accepted all requests).
 
-- **Health view now requires HA authentication**: `/api/luxor_living/health`
-  now sets `requires_auth = True` and requires a valid HA long-lived access
-  token. Previously exposed topology information (entry IDs, KNX address counts,
+- **Health view now requires HA authentication**: `/api/luxor_living/health` now
+  sets `requires_auth = True` and requires a valid HA long-lived access token.
+  Previously exposed topology information (entry IDs, KNX address counts,
   simulation mode, circuit breaker state) without authentication.
 
 ### Changed
@@ -327,64 +570,70 @@ are deferred to separate branches.
 - **KNX bus freeze after ~47 h — race condition between session refresh and
   reconnect handler (issue #141)**: The `_session_refresh_loop` calls `logout()`
   which causes xknx to detect a disconnect and fire `_async_on_reconnect`
-  *concurrently*. Without synchronization both coroutines executed
+  _concurrently_. Without synchronization both coroutines executed
   `logout → login → enable_tunneling` in parallel, creating 2+ orphaned sessions
-  per refresh cycle instead of 1. After ~7 cycles the IP1 session table overflowed
-  and the KNX bus froze (L_DATA_CON timeouts on all group addresses, confirmed by
-  user log from 2026-06-03).
+  per refresh cycle instead of 1. After ~7 cycles the IP1 session table
+  overflowed and the KNX bus froze (L_DATA_CON timeouts on all group addresses,
+  confirmed by user log from 2026-06-03).
 
   Fix: `asyncio.Lock` (`_session_lock`) shared by both coroutines. The reconnect
-  handler skips execution immediately if the refresh loop holds the lock; otherwise
-  it acquires the lock before any REST session operation. This guarantees only one
-  session is active at a time.
+  handler skips execution immediately if the refresh loop holds the lock;
+  otherwise it acquires the lock before any REST session operation. This
+  guarantees only one session is active at a time.
 
-- **Session refresh interval reduced 6 h → 4 h** for a wider safety margin against
-  IP1 session table saturation.
+- **Session refresh interval reduced 6 h → 4 h** for a wider safety margin
+  against IP1 session table saturation.
 
 - **Lingering `_session_refresh_task` in tests**: two gateway tests that called
   `async_setup()` without a matching `async_disconnect()` left a background task
-  running, causing pytest-asyncio ≥ 1.3 to raise `Failed: Lingering task after test`.
+  running, causing pytest-asyncio ≥ 1.3 to raise
+  `Failed: Lingering task after test`.
 
 ## [1.1.11] - 2026-05-25
 
 ### Fixed
 
 - **KNX bus freeze after 24–72 h uptime (issue #141 — complete fix)**: The
-  reactive reconnect handler from v1.1.10 only recovered *after* XKNX detected
-  a connection drop. This leaves the "silent freeze" case open: the IP1's
-  session/channel table saturates and the bus stops routing telegrams while
-  XKNX stays "connected". Two-layer protection now in place:
+  reactive reconnect handler from v1.1.10 only recovered _after_ XKNX detected a
+  connection drop. This leaves the "silent freeze" case open: the IP1's
+  session/channel table saturates and the bus stops routing telegrams while XKNX
+  stays "connected". Two-layer protection now in place:
   - **Proactive** — `_session_refresh_loop` background task wakes every 6 h and
     cycles the REST session (logout → login → enable_tunneling) to flush stale
     table entries before saturation. The 6 h interval is well below the observed
     ~7 h freeze onset.
   - **Reactive** (unchanged from v1.1.10) — `_on_connection_state_changed`
-    callback fires when XKNX detects a disconnect and immediately re-authenticates.
+    callback fires when XKNX detects a disconnect and immediately
+    re-authenticates.
 - **Blocking file read in event loop** (`overrides.py:55`): `load_overrides()`
-  was called directly in the async setup path, triggering HA's
-  "Detected blocking call to `open()`" warning. Moved to
-  `hass.async_add_executor_job` so the file I/O runs in the executor thread pool.
+  was called directly in the async setup path, triggering HA's "Detected
+  blocking call to `open()`" warning. Moved to `hass.async_add_executor_job` so
+  the file I/O runs in the executor thread pool.
 
 ## [1.1.10] - 2026-05-20
 
 ### Fixed
 
-- **R718 climate entities missing when H6 present (issue #141 regression)**: v1.1.7 introduced
-  a global Istwert-address set to deduplicate climate entities. Since H6 actuators are processed
-  before R718 sensors, the set claimed every shared address and blocked all R718 entities.
-  Replaced with per-device H6 tracking (`(device_id, istwert_addr)` key): channels within the
-  *same* H6 device sharing one room sensor are still deduplicated correctly, but R718 thermostats
-  on separate devices always produce their own climate entity. A setup with 3×H6 + 13×R718 now
-  correctly shows 26 climate entities instead of 13.
+- **R718 climate entities missing when H6 present (issue #141 regression)**:
+  v1.1.7 introduced a global Istwert-address set to deduplicate climate
+  entities. Since H6 actuators are processed before R718 sensors, the set
+  claimed every shared address and blocked all R718 entities. Replaced with
+  per-device H6 tracking (`(device_id, istwert_addr)` key): channels within the
+  _same_ H6 device sharing one room sensor are still deduplicated correctly, but
+  R718 thermostats on separate devices always produce their own climate entity.
+  A setup with 3×H6 + 13×R718 now correctly shows 26 climate entities instead
+  of 13.
 
-- **KNX gateway loses bus access after reconnect / ~24 h uptime (issue #141)**: xknx's
-  `auto_reconnect=True` restores the KNX/IP transport layer after a connection drop, but
-  the IP1's REST tunneling authorisation was never renewed. The gateway accepted the KNX
-  connection yet ignored all telegrams. A connection-state callback now fires on every
-  xknx state transition:
-  - `DISCONNECTED` → log warning, mark gateway unavailable (entities become unavailable in HA)
-  - `CONNECTED` (after reconnect) → logout → login → `enable_tunneling` → mark available again
-  Session expiry tracking corrected from 1 h to 23.5 h to match the IP1 firmware's actual limit.
+- **KNX gateway loses bus access after reconnect / ~24 h uptime (issue #141)**:
+  xknx's `auto_reconnect=True` restores the KNX/IP transport layer after a
+  connection drop, but the IP1's REST tunneling authorisation was never renewed.
+  The gateway accepted the KNX connection yet ignored all telegrams. A
+  connection-state callback now fires on every xknx state transition:
+  - `DISCONNECTED` → log warning, mark gateway unavailable (entities become
+    unavailable in HA)
+  - `CONNECTED` (after reconnect) → logout → login → `enable_tunneling` → mark
+    available again Session expiry tracking corrected from 1 h to 23.5 h to
+    match the IP1 firmware's actual limit.
 
 ---
 
@@ -392,18 +641,20 @@ are deferred to separate branches.
 
 ### Added
 
-- **Configuration parameters documented**: README now includes a dedicated section describing all
-  config-flow and options-flow parameters (gateway host, credentials, push-token, auth method).
-- **Known Limitations section**: README documents SSL certificate constraints, unsupported device
-  types, LXP reload behaviour, and other known limitations.
-- **Removal instructions**: README documents how to remove the integration from HA and HACS.
+- **Configuration parameters documented**: README now includes a dedicated
+  section describing all config-flow and options-flow parameters (gateway host,
+  credentials, push-token, auth method).
+- **Known Limitations section**: README documents SSL certificate constraints,
+  unsupported device types, LXP reload behaviour, and other known limitations.
+- **Removal instructions**: README documents how to remove the integration from
+  HA and HACS.
 
 ### Changed
 
-- **Config flow test coverage expanded**: Added tests for the reauthentication flow
-  (`async_step_reauth`, `async_step_reauth_confirm`) and the reconfigure flow
-  (`async_step_reconfigure`), covering success paths and error cases. Satisfies HA quality
-  scale Bronze rule `config-flow-test-coverage`.
+- **Config flow test coverage expanded**: Added tests for the reauthentication
+  flow (`async_step_reauth`, `async_step_reauth_confirm`) and the reconfigure
+  flow (`async_step_reconfigure`), covering success paths and error cases.
+  Satisfies HA quality scale Bronze rule `config-flow-test-coverage`.
 
 ---
 
@@ -411,24 +662,27 @@ are deferred to separate branches.
 
 ### Added
 
-- **Theben RTR 718 thermostat support**: The RTR 718 is a standalone room thermostat device
-  (distinct from iON panel RTR channels). It is now automatically detected and mapped to a
-  `climate` entity via its three characteristic datapoints (`Istwert`, `Sollwert`,
-  `status@Sollwert`). The optional `UmschaltenHeitzenKühlen` datapoint (heating/cooling mode
-  switch) is passed through to the entity for future use.
+- **Theben RTR 718 thermostat support**: The RTR 718 is a standalone room
+  thermostat device (distinct from iON panel RTR channels). It is now
+  automatically detected and mapped to a `climate` entity via its three
+  characteristic datapoints (`Istwert`, `Sollwert`, `status@Sollwert`). The
+  optional `UmschaltenHeitzenKühlen` datapoint (heating/cooling mode switch) is
+  passed through to the entity for future use.
 
 ### Fixed
 
-- **B6 binary input channels mapped as `switch` instead of `binary_sensor`**: All sensor
-  channels (B6, T-series, and any other input device) now correctly map to `binary_sensor`
-  regardless of whether both `OnOff` and `status@OnOff` datapoints are present.
-  **Migration note:** If you had B6 entities in v1.1.6, they appeared as `switch` entities.
-  After this update they become `binary_sensor` entities — update any automations or dashboards
-  that referenced the old `switch.*` entity IDs.
+- **B6 binary input channels mapped as `switch` instead of `binary_sensor`**:
+  All sensor channels (B6, T-series, and any other input device) now correctly
+  map to `binary_sensor` regardless of whether both `OnOff` and `status@OnOff`
+  datapoints are present. **Migration note:** If you had B6 entities in v1.1.6,
+  they appeared as `switch` entities. After this update they become
+  `binary_sensor` entities — update any automations or dashboards that
+  referenced the old `switch.*` entity IDs.
 
-- **Wetterstation rain sensor always showing "unknown"**: The KNX listener for the
-  `Regen` datapoint was never registered because the `_address_status` lookup did not
-  include the `"Regen"` key. Rain sensor state now updates in real time via KNX telegrams.
+- **Wetterstation rain sensor always showing "unknown"**: The KNX listener for
+  the `Regen` datapoint was never registered because the `_address_status`
+  lookup did not include the `"Regen"` key. Rain sensor state now updates in
+  real time via KNX telegrams.
 
 ---
 
@@ -436,19 +690,21 @@ are deferred to separate branches.
 
 ### Fixed
 
-- **Cover position inverted**: KNX `Höhe%` / `StatusHöhe%` uses 0 = fully open, 100 = fully closed.
-  Home Assistant uses the opposite convention (0 = closed, 100 = open). Position values are now
-  correctly inverted on both read (`_handle_position_update`) and write (`async_set_cover_position`).
-  Affects all J4/J8 actuators in every LXP file.
+- **Cover position inverted**: KNX `Höhe%` / `StatusHöhe%` uses 0 = fully open,
+  100 = fully closed. Home Assistant uses the opposite convention (0 = closed,
+  100 = open). Position values are now correctly inverted on both read
+  (`_handle_position_update`) and write (`async_set_cover_position`). Affects
+  all J4/J8 actuators in every LXP file.
 
-- **BWM / BI motion sensors — status always unknown**: Motion sensors (BWM, BI180, BI360) are now
-  registered as KNX listeners in `async_added_to_hass`. An initial read of the status address is
-  also triggered on startup, so the entity's state is never stuck at "unknown" after the first
-  gateway connection.
+- **BWM / BI motion sensors — status always unknown**: Motion sensors (BWM,
+  BI180, BI360) are now registered as KNX listeners in `async_added_to_hass`. An
+  initial read of the status address is also triggered on startup, so the
+  entity's state is never stuck at "unknown" after the first gateway connection.
 
-- **Wetterstation rain sensor missing**: The `Regen` role was explicitly skipped in
-  `_map_wetterstation_sensor`. It is now mapped as a `binary_sensor` (entity type `regen`), making
-  the weather station's rain detection visible in Home Assistant.
+- **Wetterstation rain sensor missing**: The `Regen` role was explicitly skipped
+  in `_map_wetterstation_sensor`. It is now mapped as a `binary_sensor` (entity
+  type `regen`), making the weather station's rain detection visible in Home
+  Assistant.
 
 ---
 
@@ -456,15 +712,19 @@ are deferred to separate branches.
 
 ### Fixed
 
-- Cover and climate entities crash on setup with AttributeError: MappedEntity has no attribute get
-  (MappedEntity is a dataclass, not a dict — use attribute access instead)
-- KNX listener registration moved to async_added_to_hass (was in __init__ which runs in a
-  thread executor, causing thread-safety and lifecycle issues with async_write_ha_state)
-- async_will_remove_from_hass cleanup prevents stale listeners and memory leaks on reload
-- Temperature DPT encoding: removed incorrect x100/÷100 integer conversion; gateway already
-  decodes DPT 9.001 as Python float
+- Cover and climate entities crash on setup with AttributeError: MappedEntity
+  has no attribute get (MappedEntity is a dataclass, not a dict — use attribute
+  access instead)
+- KNX listener registration moved to async_added_to_hass (was in **init** which
+  runs in a thread executor, causing thread-safety and lifecycle issues with
+  async_write_ha_state)
+- async_will_remove_from_hass cleanup prevents stale listeners and memory leaks
+  on reload
+- Temperature DPT encoding: removed incorrect x100/÷100 integer conversion;
+  gateway already decodes DPT 9.001 as Python float
 - StopStep → StepStop typo in platform_detector.py ROLE_TO_PLATFORM mapping
-- device_info: remove non-existent device_model/sw_version fields; use model=LUXORliving
+- device_info: remove non-existent device_model/sw_version fields; use
+  model=LUXORliving
 
 ---
 
@@ -480,7 +740,8 @@ are deferred to separate branches.
 
 ### Fixed
 
-- SECURITY.md: replaced stale 0.4/0.5 supported-versions table with "latest only" policy
+- SECURITY.md: replaced stale 0.4/0.5 supported-versions table with "latest
+  only" policy
 - Contact email updated to software@withphil.de
 - Automated version-reference check added to CI (scripts/check_version_refs.sh)
 
@@ -490,7 +751,8 @@ are deferred to separate branches.
 
 ### Fixed
 
-- HACS default store compliance: brand assets moved to `custom_components/luxor_living/brand/icon.png`
+- HACS default store compliance: brand assets moved to
+  `custom_components/luxor_living/brand/icon.png`
 - Validate workflow: removed `continue-on-error` bypass, added `push` trigger
 
 ---
@@ -499,7 +761,8 @@ are deferred to separate branches.
 
 ### Added
 
-- Extended test suite: 725 tests covering coordinator, binary sensor, sensor, switch, light, and cover platforms
+- Extended test suite: 725 tests covering coordinator, binary sensor, sensor,
+  switch, light, and cover platforms
 - Branch coverage raised from 73% to 80%+ (Gold Quality Scale target)
 
 ---
@@ -508,15 +771,23 @@ are deferred to separate branches.
 
 ### Added
 
-- **Gold Quality Scale**: icon translations (`icons.json`), exception translations (`HomeAssistantError` with `translation_key`), zeroconf discovery (`_knxip._udp.local.`), docs use-cases and known-limitations sections
-- **Options flow sections**: Standard options (scan interval, log level, simulation mode) and collapsible Push Webhook advanced section via `data_entry_flow.section()`
-- **Persona documentation**: `USER_GUIDE.md`, `ADVANCED_GUIDE.md`, `DEVELOPER_GUIDE.md`, `REFERENCE.md` — replaces scattered per-audience docs
-- **README hub**: short hub README with 3-step quickstart, persona router, absolute doc links
+- **Gold Quality Scale**: icon translations (`icons.json`), exception
+  translations (`HomeAssistantError` with `translation_key`), zeroconf discovery
+  (`_knxip._udp.local.`), docs use-cases and known-limitations sections
+- **Options flow sections**: Standard options (scan interval, log level,
+  simulation mode) and collapsible Push Webhook advanced section via
+  `data_entry_flow.section()`
+- **Persona documentation**: `USER_GUIDE.md`, `ADVANCED_GUIDE.md`,
+  `DEVELOPER_GUIDE.md`, `REFERENCE.md` — replaces scattered per-audience docs
+- **README hub**: short hub README with 3-step quickstart, persona router,
+  absolute doc links
 
 ### Changed
 
-- **Docs overhaul**: archived 15 outdated/duplicate files; all doc links use absolute `/blob/main/` URLs (avoids 404 on old release tags)
-- **Translation sync**: `strings.json`, `en.json`, `de.json`, `fr.json` updated for all new options fields and zeroconf confirm step
+- **Docs overhaul**: archived 15 outdated/duplicate files; all doc links use
+  absolute `/blob/main/` URLs (avoids 404 on old release tags)
+- **Translation sync**: `strings.json`, `en.json`, `de.json`, `fr.json` updated
+  for all new options fields and zeroconf confirm step
 
 ---
 
@@ -533,8 +804,8 @@ are deferred to separate branches.
 
 ### Changed
 
-- **`entry.runtime_data`**: Removed global `_integration_states` registry;
-  all platform and push files now use `entry.runtime_data` directly (Bronze
+- **`entry.runtime_data`**: Removed global `_integration_states` registry; all
+  platform and push files now use `entry.runtime_data` directly (Bronze
   compliance, HA 2024+ standard)
 - **Unique config entry**: `async_set_unique_id(host)` +
   `_abort_if_unique_id_configured()` prevent duplicate entries for the same IP
@@ -543,9 +814,9 @@ are deferred to separate branches.
   platforms, `= 0` for read-only) (Silver compliance)
 - **Diagnostic entities**: Health binary sensor and auto-discovered sensors
   marked `EntityCategory.DIAGNOSTIC` and disabled by default (Gold compliance)
-- **pre-commit**: Fixed prettier v4.0.0-alpha.8 regression (`pass_filenames:
-  false` + `.` target) so commits with only prettierignored files no longer
-  fail the hook
+- **pre-commit**: Fixed prettier v4.0.0-alpha.8 regression
+  (`pass_filenames: false` + `.` target) so commits with only prettierignored
+  files no longer fail the hook
 
 ---
 
@@ -559,35 +830,36 @@ and this project adheres to
 
 - **Dependency fix**: `xknx` requirement bumped from `>=2.12.0` to `>=3.13.0` in
   `manifest.json` — previously HACS would install an incompatible version
-- **Security**: added `defusedxml>=0.7.1` to `manifest.json` requirements for safe
-  XML parsing
+- **Security**: added `defusedxml>=0.7.1` to `manifest.json` requirements for
+  safe XML parsing
 - **Code split**: extracted `LuxorLivingHealthView` → `health_view.py` and
   `LuxorLivingPushView` → `push_view.py` out of `__init__.py` (616 → ~250 lines)
 - **Asyncio**: replaced all `asyncio.get_event_loop()` calls with
   `asyncio.get_running_loop()` across `light`, `switch`, `binary_sensor`,
-  `climate`, `cover`, `sensor`, `rest_client`, `health_view` (deprecation fix for
-  Python 3.10+)
-- **Error handling**: all 11 bare `except Exception: pass/fallback` blocks now log
-  at `DEBUG` level; `push_client.py` narrowed to `json.JSONDecodeError`;
+  `climate`, `cover`, `sensor`, `rest_client`, `health_view` (deprecation fix
+  for Python 3.10+)
+- **Error handling**: all 11 bare `except Exception: pass/fallback` blocks now
+  log at `DEBUG` level; `push_client.py` narrowed to `json.JSONDecodeError`;
   `override_handler.py` narrowed to `(ValueError, IndexError, TypeError)`
 - **Tooling**: `black` pre-commit rev synced to `26.1.0`; `flake8 --exit-zero`
   removed (failures now blocking); docstring codes `D1xx` exempted to avoid
   noise
 - **CI/CD**: new `release.yml` workflow (tag-triggered, version gate, CHANGELOG
   extraction, ZIP validation, test gate before publish); new `bump-version.yml`
-  workflow (version bump + CHANGELOG promotion via `workflow_dispatch`); `ci-cd.yml`
-  simplified to CI-only
-- **Scripts**: fixed `deploy_release.sh` manifest path bug and empty release notes;
-  fixed `release_automation.sh` to pass `--notes-file` to `gh release create`;
-  `benchmark.py` moved from integration source to `scripts/`
+  workflow (version bump + CHANGELOG promotion via `workflow_dispatch`);
+  `ci-cd.yml` simplified to CI-only
+- **Scripts**: fixed `deploy_release.sh` manifest path bug and empty release
+  notes; fixed `release_automation.sh` to pass `--notes-file` to
+  `gh release create`; `benchmark.py` moved from integration source to
+  `scripts/`
 
 ### Fixed
 
-- `deploy_release.sh` read version from `ROOT/manifest.json` (file does not exist)
-  instead of `custom_components/luxor_living/manifest.json` — would always exit
-  with code 3 unless `--version` was provided explicitly
-- `release_automation.sh` validated release notes file but passed `--notes "Release
-  TAG"` instead — all GitHub releases had empty bodies
+- `deploy_release.sh` read version from `ROOT/manifest.json` (file does not
+  exist) instead of `custom_components/luxor_living/manifest.json` — would
+  always exit with code 3 unless `--version` was provided explicitly
+- `release_automation.sh` validated release notes file but passed
+  `--notes "Release TAG"` instead — all GitHub releases had empty bodies
 - `ci-cd.yml` release job used `--notes-file CHANGELOG.md`, dumping the entire
   changelog history as release notes
 
