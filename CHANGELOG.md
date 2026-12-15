@@ -7,6 +7,7 @@ documented in this file.
 
 ### Fixed
 
+- **Debug log no longer contains response header values**: the login and tunneling calls logged the full response headers at debug level. Only the header names are logged now, so a cookie or token sent in a header cannot end up in a log you attach to an issue.
 - **Weather station M140 is now imported automatically (#258)**: the special handling for the weather station only ran for devices whose name contains "Wetterstation". In an LXP export the device keeps its product name (`M140 Nr.<n>`), so it was skipped. It is now recognised by its application ID (the same for the 230 V and 24 V version), so wind (km/h), rain (`binary_sensor`), temperature and the three brightness values appear without any setup. If you added the station by hand through `luxor_living_overrides.yaml` or template sensors, you can remove those after updating; the new entities have different IDs, so point dashboards and automations at them.
 
 - **A malformed number in the LXP file no longer aborts the whole import**: an empty or non-numeric `channel` (or `sensorTyp` / `useCase` parameter, or a bad adapter port) used to raise and make the import fail for every device. The value is now replaced by its default and logged as a warning. Found by the new property-based import test.
