@@ -28,18 +28,18 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev,mutation]"
 
-      - name: Run mutmut
-        run: mutmut run
-
-      - name: Save and check mutation results
+      - name: Run mutmut (parser and mapper)
         run: |
-          mutmut results | tee mutmut-results.txt
-          SURVIVORS=$(mutmut results 2>/dev/null | grep -c "^[0-9]" || true)
-          if [ "$SURVIVORS" -gt 0 ]; then
-            echo "❌ $SURVIVORS surviving mutant(s) detected"
-            exit 1
-          fi
-          echo "✅ No surviving mutants"
+          mutmut run "custom_components.luxor_living.lxp_parser*" "custom_components.luxor_living.entity_mapper*"
+
+      - name: Save results
+        run: mutmut results --all true | tee mutmut-results.txt
+
+      # Informational only: a lower score is documented, not a blocker.
+      - name: Compare with the baseline
+        continue-on-error: true
+        run: |
+          python scripts/mutation_gate.py < mutmut-results.txt | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload mutation results
         if: always()

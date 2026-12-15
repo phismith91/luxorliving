@@ -24,6 +24,18 @@ except ImportError:
 
 _LOGGER = logging.getLogger(__name__)
 
+
+def _safe_int(value: str, default: int, what: str) -> int:
+    """int(value), or `default` with a warning: one malformed attribute must not abort the import."""
+    if not value:
+        return default
+    try:
+        return int(value)
+    except ValueError:
+        _LOGGER.warning("Invalid %s %r in LXP file, using %d", what, value, default)
+        return default
+
+
 NAMESPACE = "{http://www.theben.de/LUXORplug/2016/12}"
 
 # LXP appId (= ApplicationNumber in the Theben KNX database) of the weather station
@@ -324,8 +336,8 @@ class LXPParser:
         if adapter is not None:
             addr_str = adapter.get("address", "192.168.1.3:3671")
             if ":" in addr_str:
-                gateway_address, port_str = addr_str.split(":")
-                gateway_port = int(port_str)
+                gateway_address, port_str = addr_str.rsplit(":", 1)
+                gateway_port = _safe_int(port_str, gateway_port, "adapter port")
             else:
                 gateway_address = addr_str
 
@@ -448,7 +460,7 @@ class LXPParser:
         """Parse a sensor element."""
         name = sensor_elem.get("name", "")
         name = self._clean_duplicate_names(name)  # Clean duplicate names
-        channel = int(sensor_elem.get("channel", "0"))
+        channel = _safe_int(sensor_elem.get("channel", "0"), 0, "sensor channel")
         sensor_id = sensor_elem.get("id", "")
         affected = sensor_elem.get("affected", "0") == "1"
 
@@ -471,7 +483,7 @@ class LXPParser:
             if param_name:
                 parameters[param_name] = param_value
                 if param_name == "sensorTyp":
-                    sensor_type = int(param_value) if param_value else 0
+                    sensor_type = _safe_int(param_value, 0, "sensorTyp")
 
         # Parse datapoints
         datapoints = []
@@ -517,8 +529,7 @@ class LXPParser:
         """Parse an actuator element."""
         name = actuator_elem.get("name", "")
         name = self._clean_duplicate_names(name)  # Clean duplicate names
-        channel = int(actuator_elem.get("channel", "0"))
-        channel = int(actuator_elem.get("channel", "0"))
+        channel = _safe_int(actuator_elem.get("channel", "0"), 0, "actuator channel")
         actuator_id = actuator_elem.get("id", "")
         affected = actuator_elem.get("affected", "0") == "1"
         on_icon = actuator_elem.get("onIcon", "Default_ON")
@@ -537,7 +548,7 @@ class LXPParser:
             if param_name:
                 parameters[param_name] = param_value
                 if param_name == "useCase":
-                    use_case = int(param_value) if param_value else 0
+                    use_case = _safe_int(param_value, 0, "useCase")
 
         # Parse datapoints
         datapoints = []

@@ -1,0 +1,1086 @@
+[
+  {
+    "app_id": "1027",
+    "product": "LUXORliving T2.1",
+    "shapes": [
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["DimmenRel", "OnOff", "status@OnOff"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["OnOff"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["OnOff", "status@OnOff"]
+      }
+    ]
+  },
+  {
+    "app_id": "1029",
+    "product": "LUXORliving T4.1",
+    "shapes": [
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["DimmenRel", "OnOff", "status@OnOff"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["OnOff", "status@OnOff"]
+      }
+    ]
+  },
+  {
+    "app_id": "1044",
+    "product": "unknown",
+    "shapes": [
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["DimmenRel", "OnOff", "status@OnOff"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["OnOff", "status@OnOff"]
+      }
+    ]
+  },
+  {
+    "app_id": "1048",
+    "product": "LUXORliving iON8",
+    "shapes": [
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["DimmenRel", "OnOff", "Status%", "status@OnOff"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["OnOff"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["OnOff", "status@OnOff"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["StatusHöhe%", "StepStop", "UpDown"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["StepStop", "UpDown"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {
+          "activateRTR": "1"
+        },
+        "roles": [
+          "Istwert",
+          "Sollwert",
+          "UmschaltenHeitzenKühlen",
+          "status@Sollwert"
+        ]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {
+          "activateRTR": "1"
+        },
+        "roles": ["Istwert", "Sollwert", "status@Sollwert"]
+      }
+    ]
+  },
+  {
+    "app_id": "18434",
+    "product": "LUXORliving T2",
+    "shapes": [
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["OnOff", "status@OnOff"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["StepStop", "UpDown"]
+      }
+    ]
+  },
+  {
+    "app_id": "18436",
+    "product": "LUXORliving T4",
+    "shapes": [
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["OnOff", "status@OnOff"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["StepStop", "UpDown"]
+      }
+    ]
+  },
+  {
+    "app_id": "18440",
+    "product": "LUXORliving T8",
+    "shapes": [
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["DimmenRel", "OnOff", "status@OnOff"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["OnOff"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["OnOff", "status@OnOff"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["StepStop", "UpDown"]
+      }
+    ]
+  },
+  {
+    "app_id": "18468",
+    "product": "LUXORliving S4",
+    "shapes": [
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["OnOff", "Panik", "StatusOnOff", "ZentralAus"]
+      }
+    ]
+  },
+  {
+    "app_id": "18472",
+    "product": "LUXORliving S8",
+    "shapes": [
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["OnOff", "Panik", "StatusOnOff", "ZentralAus"]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "OnOff",
+          "Panik",
+          "StatusOnOff",
+          "ZentralAus",
+          "group@{28510a57-03fa-4c31-a06e-964de83d43d2}/OnOff"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "OnOff",
+          "Panik",
+          "StatusOnOff",
+          "ZentralAus",
+          "group@{3ae237e1-1418-4056-b7d4-446209490ae0}/OnOff"
+        ]
+      }
+    ]
+  },
+  {
+    "app_id": "18473",
+    "product": "LUXORliving S16",
+    "shapes": [
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["OnOff", "Panik", "StatusOnOff", "ZentralAus"]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "OnOff",
+          "Panik",
+          "StatusOnOff",
+          "ZentralAus",
+          "group@{28510a57-03fa-4c31-a06e-964de83d43d2}/OnOff"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "OnOff",
+          "Panik",
+          "StatusOnOff",
+          "ZentralAus",
+          "group@{3ae237e1-1418-4056-b7d4-446209490ae0}/OnOff"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "OnOff",
+          "Panik",
+          "StatusOnOff",
+          "ZentralAus",
+          "group@{79fc8bda-68db-42c1-bf1e-e65dcdefa383}/OnOff"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "OnOff",
+          "Panik",
+          "StatusOnOff",
+          "ZentralAus",
+          "group@{913ce458-a4cd-4293-8ed9-71bcb78880a3}/OnOff"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "OnOff",
+          "Panik",
+          "StatusOnOff",
+          "ZentralAus",
+          "group@{94c66a36-e718-4cdb-9f30-b6a2858d4f98}/OnOff"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "OnOff",
+          "Panik",
+          "StatusOnOff",
+          "ZentralAus",
+          "group@{d5293728-c4b2-455e-9422-08c715f5e68a}/OnOff"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "OnOff",
+          "Panik",
+          "StatusOnOff",
+          "ZentralAus",
+          "group@{eb94e61c-75ae-4776-befb-4ab6602717e6}/OnOff"
+        ]
+      }
+    ]
+  },
+  {
+    "app_id": "18485",
+    "product": "LUXORliving BI360",
+    "shapes": [
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["Dimmen%", "MasterSlave", "OnOff", "SchaltenOnOff"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["MasterSlave", "OnOff", "SchaltenOnOff"]
+      }
+    ]
+  },
+  {
+    "app_id": "18486",
+    "product": "LUXORliving B6",
+    "shapes": [
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["OnOff"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["OnOff", "status@OnOff"]
+      }
+    ]
+  },
+  {
+    "app_id": "18498",
+    "product": "LUXORliving E1",
+    "shapes": [
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {
+          "heizungsart": "51"
+        },
+        "roles": [
+          "Fußbodenisttemperatur",
+          "Istwert",
+          "Sollwert",
+          "StatusSollwert",
+          "Stellgrösse",
+          "WindowContact"
+        ]
+      }
+    ]
+  },
+  {
+    "app_id": "18502",
+    "product": "LUXORliving H6",
+    "shapes": [
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {
+          "heizungsart": "230"
+        },
+        "roles": [
+          "Istwert",
+          "Sollwert",
+          "StatusSollwert",
+          "Stellgrösse",
+          "UmschaltenHeitzenKühlen",
+          "WindowContact"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {
+          "heizungsart": "230"
+        },
+        "roles": [
+          "Istwert",
+          "Sollwert",
+          "StatusSollwert",
+          "Stellgrösse",
+          "UmschaltenHeitzenKühlen",
+          "WindowContact",
+          "group@{4d5f0297-71b7-4a52-a8e2-ef03f2f76fbc}/Istwert"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {
+          "heizungsart": "230"
+        },
+        "roles": [
+          "Istwert",
+          "Sollwert",
+          "StatusSollwert",
+          "Stellgrösse",
+          "UmschaltenHeitzenKühlen",
+          "WindowContact",
+          "group@{8c76ad22-0000-4a80-924c-fd1473a15b2a}/Istwert"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {
+          "heizungsart": "230"
+        },
+        "roles": [
+          "Istwert",
+          "Sollwert",
+          "StatusSollwert",
+          "Stellgrösse",
+          "UmschaltenHeitzenKühlen",
+          "WindowContact",
+          "group@{d58ae196-330b-4c6d-806e-445410d2c835}/Istwert"
+        ]
+      }
+    ]
+  },
+  {
+    "app_id": "18512",
+    "product": "LUXORliving BI180",
+    "shapes": [
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "Dimmen%",
+          "MasterSlave",
+          "OnOff",
+          "SchaltenOnOff",
+          "status@OnOff"
+        ]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["Istwert"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["MasterSlave", "OnOff", "SchaltenOnOff", "status@OnOff"]
+      }
+    ]
+  },
+  {
+    "app_id": "18514",
+    "product": "LUXORliving S1",
+    "shapes": [
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["OnOff", "Panik", "StatusOnOff", "ZentralAus"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["Istwert"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["OnOff", "status@OnOff"]
+      }
+    ]
+  },
+  {
+    "app_id": "18516",
+    "product": "LUXORliving J4",
+    "shapes": [
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "Höhe%",
+          "Lamelle%",
+          "Panik",
+          "SicherheitFrost",
+          "SicherheitRegen",
+          "SicherheitWind1",
+          "SicherheitWind2",
+          "StatusHöhe%",
+          "StatusLamelle%",
+          "StepStop",
+          "UpDown",
+          "WindowContact"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "Höhe%",
+          "Lamelle%",
+          "Panik",
+          "SicherheitFrost",
+          "SicherheitRegen",
+          "SicherheitWind1",
+          "SicherheitWind2",
+          "StatusHöhe%",
+          "StatusLamelle%",
+          "StepStop",
+          "UpDown",
+          "WindowContact",
+          "group@{5d8efb36-38c8-4b23-a549-e02940dda3ce}/Höhe%",
+          "group@{5d8efb36-38c8-4b23-a549-e02940dda3ce}/Lamelle%"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "Höhe%",
+          "Lamelle%",
+          "Panik",
+          "SicherheitFrost",
+          "SicherheitRegen",
+          "SicherheitWind1",
+          "SicherheitWind2",
+          "StatusHöhe%",
+          "StatusLamelle%",
+          "StepStop",
+          "UpDown",
+          "WindowContact",
+          "group@{6b484f32-a122-49b3-80ff-a7cd6023e7e9}/StepStop",
+          "group@{6b484f32-a122-49b3-80ff-a7cd6023e7e9}/UpDown"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "Höhe%",
+          "Lamelle%",
+          "Panik",
+          "SicherheitFrost",
+          "SicherheitRegen",
+          "SicherheitWind1",
+          "SicherheitWind2",
+          "StatusHöhe%",
+          "StatusLamelle%",
+          "StepStop",
+          "UpDown",
+          "WindowContact",
+          "group@{9e688f24-eac4-4b2b-a457-6076f9b85286}/Höhe%",
+          "group@{9e688f24-eac4-4b2b-a457-6076f9b85286}/Lamelle%"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "Höhe%",
+          "Lamelle%",
+          "Panik",
+          "SicherheitFrost",
+          "SicherheitRegen",
+          "SicherheitWind1",
+          "SicherheitWind2",
+          "StatusHöhe%",
+          "StatusLamelle%",
+          "StepStop",
+          "UpDown",
+          "WindowContact",
+          "group@{bee54e32-aa70-4b4f-8c10-7817b5cfb829}/StepStop",
+          "group@{bee54e32-aa70-4b4f-8c10-7817b5cfb829}/UpDown"
+        ]
+      }
+    ]
+  },
+  {
+    "app_id": "18517",
+    "product": "LUXORliving J1",
+    "shapes": [
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "Höhe%",
+          "Lamelle%",
+          "Panik",
+          "SicherheitFrost",
+          "SicherheitRegen",
+          "SicherheitWind1",
+          "SicherheitWind2",
+          "StatusHöhe%",
+          "StatusLamelle%",
+          "StepStop",
+          "UpDown",
+          "WindowContact"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "Höhe%",
+          "Lamelle%",
+          "Panik",
+          "SicherheitFrost",
+          "SicherheitRegen",
+          "SicherheitWind1",
+          "SicherheitWind2",
+          "StatusHöhe%",
+          "StatusLamelle%",
+          "StepStop",
+          "UpDown",
+          "WindowContact",
+          "group@{5d8efb36-38c8-4b23-a549-e02940dda3ce}/Höhe%",
+          "group@{5d8efb36-38c8-4b23-a549-e02940dda3ce}/Lamelle%"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "Höhe%",
+          "Lamelle%",
+          "Panik",
+          "SicherheitFrost",
+          "SicherheitRegen",
+          "SicherheitWind1",
+          "SicherheitWind2",
+          "StatusHöhe%",
+          "StatusLamelle%",
+          "StepStop",
+          "UpDown",
+          "WindowContact",
+          "group@{9e688f24-eac4-4b2b-a457-6076f9b85286}/Höhe%",
+          "group@{9e688f24-eac4-4b2b-a457-6076f9b85286}/Lamelle%"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "Höhe%",
+          "Lamelle%",
+          "Panik",
+          "SicherheitFrost",
+          "SicherheitRegen",
+          "SicherheitWind1",
+          "SicherheitWind2",
+          "StatusHöhe%",
+          "StatusLamelle%",
+          "StepStop",
+          "UpDown",
+          "WindowContact",
+          "group@{a046525c-e784-4fc7-a5bd-2288e1b86f67}/Höhe%",
+          "group@{a046525c-e784-4fc7-a5bd-2288e1b86f67}/Lamelle%",
+          "group@{b7d53f8e-2573-490b-8e6b-7f4143cd737c}/StepStop",
+          "group@{b7d53f8e-2573-490b-8e6b-7f4143cd737c}/UpDown"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "Höhe%",
+          "Lamelle%",
+          "Panik",
+          "SicherheitFrost",
+          "SicherheitRegen",
+          "SicherheitWind1",
+          "SicherheitWind2",
+          "StatusHöhe%",
+          "StatusLamelle%",
+          "StepStop",
+          "UpDown",
+          "WindowContact",
+          "group@{a2b5f587-4544-43f8-ab88-8bc33260f7ed}/Höhe%",
+          "group@{a2b5f587-4544-43f8-ab88-8bc33260f7ed}/Lamelle%"
+        ]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["StepStop", "UpDown"]
+      }
+    ]
+  },
+  {
+    "app_id": "18520",
+    "product": "LUXORliving J8",
+    "shapes": [
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "Höhe%",
+          "Lamelle%",
+          "Panik",
+          "SicherheitFrost",
+          "SicherheitRegen",
+          "SicherheitWind1",
+          "SicherheitWind2",
+          "StatusHöhe%",
+          "StatusLamelle%",
+          "StepStop",
+          "UpDown",
+          "WindowContact"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "Höhe%",
+          "Lamelle%",
+          "Panik",
+          "SicherheitFrost",
+          "SicherheitRegen",
+          "SicherheitWind1",
+          "SicherheitWind2",
+          "StatusHöhe%",
+          "StatusLamelle%",
+          "StepStop",
+          "UpDown",
+          "WindowContact",
+          "group@{5d8efb36-38c8-4b23-a549-e02940dda3ce}/Höhe%",
+          "group@{5d8efb36-38c8-4b23-a549-e02940dda3ce}/Lamelle%"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "Höhe%",
+          "Lamelle%",
+          "Panik",
+          "SicherheitFrost",
+          "SicherheitRegen",
+          "SicherheitWind1",
+          "SicherheitWind2",
+          "StatusHöhe%",
+          "StatusLamelle%",
+          "StepStop",
+          "UpDown",
+          "WindowContact",
+          "group@{6b484f32-a122-49b3-80ff-a7cd6023e7e9}/StepStop",
+          "group@{6b484f32-a122-49b3-80ff-a7cd6023e7e9}/UpDown"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "Höhe%",
+          "Lamelle%",
+          "Panik",
+          "SicherheitFrost",
+          "SicherheitRegen",
+          "SicherheitWind1",
+          "SicherheitWind2",
+          "StatusHöhe%",
+          "StatusLamelle%",
+          "StepStop",
+          "UpDown",
+          "WindowContact",
+          "group@{6b484f32-a122-49b3-80ff-a7cd6023e7e9}/StepStop",
+          "group@{6b484f32-a122-49b3-80ff-a7cd6023e7e9}/UpDown",
+          "group@{9e688f24-eac4-4b2b-a457-6076f9b85286}/Höhe%",
+          "group@{9e688f24-eac4-4b2b-a457-6076f9b85286}/Lamelle%"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "Höhe%",
+          "Lamelle%",
+          "Panik",
+          "SicherheitFrost",
+          "SicherheitRegen",
+          "SicherheitWind1",
+          "SicherheitWind2",
+          "StatusHöhe%",
+          "StatusLamelle%",
+          "StepStop",
+          "UpDown",
+          "WindowContact",
+          "group@{9e688f24-eac4-4b2b-a457-6076f9b85286}/Höhe%",
+          "group@{9e688f24-eac4-4b2b-a457-6076f9b85286}/Lamelle%"
+        ]
+      },
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "Höhe%",
+          "Lamelle%",
+          "Panik",
+          "SicherheitFrost",
+          "SicherheitRegen",
+          "SicherheitWind1",
+          "SicherheitWind2",
+          "StatusHöhe%",
+          "StatusLamelle%",
+          "StepStop",
+          "UpDown",
+          "WindowContact",
+          "group@{d98972d5-6376-405f-a50a-cb40495da739}/StepStop",
+          "group@{d98972d5-6376-405f-a50a-cb40495da739}/UpDown"
+        ]
+      }
+    ]
+  },
+  {
+    "app_id": "18546",
+    "product": "LUXORliving D2",
+    "shapes": [
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "Dimmen%",
+          "DimmenRel",
+          "Dimmwertbegrenzung",
+          "Panik",
+          "SchaltenOnOff",
+          "Status%",
+          "StatusOnOff",
+          "ZentralAus"
+        ]
+      }
+    ]
+  },
+  {
+    "app_id": "18548",
+    "product": "LUXORliving D4",
+    "shapes": [
+      {
+        "kind": "actuator",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "Dimmen%",
+          "DimmenRel",
+          "Dimmwertbegrenzung",
+          "Panik",
+          "SchaltenOnOff",
+          "Status%",
+          "StatusOnOff",
+          "ZentralAus"
+        ]
+      }
+    ]
+  },
+  {
+    "app_id": "18577",
+    "product": "LUXORliving R718",
+    "shapes": [
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["DimmenRel", "OnOff", "status@OnOff"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["Istwert", "Sollwert", "UmschaltenHeitzenKühlen"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "Istwert",
+          "Sollwert",
+          "UmschaltenHeitzenKühlen",
+          "status@Sollwert"
+        ]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["OnOff", "status@OnOff"]
+      },
+      {
+        "kind": "sensor",
+        "affected": "1",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["StepStop", "UpDown"]
+      }
+    ]
+  },
+  {
+    "app_id": "18585",
+    "product": "LUXORliving M140",
+    "shapes": [
+      {
+        "kind": "sensor",
+        "affected": "0",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "DämmerungSperren",
+          "HelligkeitLinks",
+          "HelligkeitMitte",
+          "HelligkeitRechts",
+          "HelligkeitsschwelleVorgeben",
+          "OnOff",
+          "Regen",
+          "Temperatur",
+          "Windgeschwindigkeit"
+        ]
+      },
+      {
+        "kind": "sensor",
+        "affected": "0",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "HelligkeitLinks",
+          "HelligkeitMitte",
+          "HelligkeitRechts",
+          "HelligkeitsschwelleVorgeben",
+          "Höhe%",
+          "Lamelle%",
+          "Regen",
+          "SonnenschutzSperren",
+          "Temperatur",
+          "Windgeschwindigkeit"
+        ]
+      },
+      {
+        "kind": "sensor",
+        "affected": "0",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": [
+          "HelligkeitLinks",
+          "HelligkeitMitte",
+          "HelligkeitRechts",
+          "OnOff",
+          "Regen",
+          "Temperatur",
+          "Windgeschwindigkeit"
+        ]
+      },
+      {
+        "kind": "sensor",
+        "affected": "0",
+        "sensor_type": "",
+        "parameters": {},
+        "roles": ["Istwert"]
+      }
+    ]
+  }
+]
