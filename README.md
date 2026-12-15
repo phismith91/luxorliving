@@ -65,7 +65,7 @@ Options (Settings → Devices & Services → LUXORliving → Configure):
 
 | Option            | Description                                                                                                                                                                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Polling interval  | How often the coordinator refreshes. It does not read the KNX bus, see [Data updates](#data-updates).                                                                                                                                       |
+| Refresh interval  | How often the coordinator refreshes. It does not read the KNX bus, see [Data updates](#data-updates).                                                                                                                                       |
 | Discovery timeout | How long to wait for group address answers at startup. Raise it on slow networks.                                                                                                                                                           |
 | Log level         | Set to `debug` when you report a problem.                                                                                                                                                                                                   |
 | Allow diagnostics | Includes gateway state and entity details in the diagnostics download. Passwords are always redacted.                                                                                                                                       |
@@ -105,7 +105,7 @@ actuators. If a device works or fails for you, please
 
 The integration does not poll the KNX bus. Each entity reads its status address
 once when it is added, and after that state arrives as KNX telegrams from the
-gateway. The polling interval only sets how often the coordinator refreshes.
+gateway. The refresh interval only sets how often the coordinator refreshes.
 
 If the connection drops, the integration reconnects. Telegrams that were sent
 during the outage are not read again. An entity can therefore show an old value

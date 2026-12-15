@@ -73,7 +73,7 @@
         "title": "LUXORliving Options",
         "description": "Configure LUXORliving integration behavior",
         "data": {
-          "scan_interval": "Polling Interval (seconds)",
+          "scan_interval": "Refresh Interval (seconds)",
           "simulation_mode": "Simulation Mode",
           "allow_diagnostics": "Allow Diagnostics",
           "log_level": "Log Level",
@@ -85,12 +85,12 @@
           "push_ws_token": "Outgoing WebSocket Bearer Token"
         },
         "data_description": {
-          "scan_interval": "How often to poll the gateway for state updates (5–300 seconds). With Push Webhook active, 60–120 s is sufficient.",
+          "scan_interval": "How often the coordinator refreshes (5–300 seconds). It does not read the KNX bus: states arrive as KNX telegrams, so the default is fine.",
           "simulation_mode": "Run without a real gateway — accepts commands but sends no KNX telegrams. Useful for testing automations.",
           "allow_diagnostics": "Allow the HA diagnostics download to include gateway state, entities, and device details. Passwords are always redacted.",
           "log_level": "Verbosity of integration logs. Use 'debug' for troubleshooting.",
           "discovery_timeout": "How long to wait for KNX group address responses during startup (0.5–10 seconds). Increase on slow networks.",
-          "push_webhook": "Optional: receive real-time KNX state updates from an external forwarder instead of relying solely on polling.",
+          "push_webhook": "Optional: receive real-time KNX state updates from an external forwarder in addition to telegrams from the gateway.",
           "push_ws_url": "WebSocket URL of an external KNX forwarder (e.g. ws://192.168.1.100:8765). Leave empty to disable.",
           "push_auth_method": "Authentication method for incoming push HTTP requests: none, token, bearer, or hmac.",
           "push_token": "Shared secret verified on incoming push requests (token / hmac auth).",

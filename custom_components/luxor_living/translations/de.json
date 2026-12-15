@@ -73,7 +73,7 @@
         "title": "LUXORliving Optionen",
         "description": "Verhalten der LUXORliving-Integration konfigurieren",
         "data": {
-          "scan_interval": "Abfrageintervall (Sekunden)",
+          "scan_interval": "Aktualisierungsintervall (Sekunden)",
           "simulation_mode": "Simulationsmodus",
           "allow_diagnostics": "Diagnose erlauben",
           "log_level": "Log-Level",
@@ -85,12 +85,12 @@
           "push_ws_token": "Ausgehender WebSocket Bearer Token"
         },
         "data_description": {
-          "scan_interval": "Wie oft der Gateway nach Statusänderungen abgefragt wird (5–300 Sekunden). Mit Push Webhook reichen 60–120 s.",
+          "scan_interval": "Wie oft der Coordinator aktualisiert (5–300 Sekunden). Es wird nicht der KNX-Bus gelesen: Zustände kommen als KNX-Telegramme, der Standardwert passt.",
           "simulation_mode": "Ohne echtes Gateway betreiben – Befehle werden akzeptiert, aber keine KNX-Telegramme gesendet.",
           "allow_diagnostics": "Ermöglicht den HA-Diagnose-Download mit Gateway-Status, Entitäten und Gerätedetails. Passwörter werden immer geschwärzt.",
           "log_level": "Ausführlichkeit der Integrations-Logs. 'debug' für Fehlersuche.",
           "discovery_timeout": "Wartezeit auf KNX-Gruppenadress-Antworten beim Start (0,5–10 Sekunden). Bei langsamen Netzwerken erhöhen.",
-          "push_webhook": "Optional: Echtzeit-KNX-Statusupdates von einem externen Forwarder empfangen statt nur Polling.",
+          "push_webhook": "Optional: Echtzeit-KNX-Statusupdates von einem externen Forwarder empfangen zusätzlich zu den Telegrammen vom Gateway.",
           "push_ws_url": "WebSocket-URL eines externen KNX-Forwarders (z. B. ws://192.168.1.100:8765). Leer lassen zum Deaktivieren.",
           "push_auth_method": "Authentifizierungsmethode für eingehende Push-HTTP-Anfragen: none, token, bearer oder hmac.",
           "push_token": "Gemeinsames Secret zur Prüfung eingehender Push-Anfragen (token / hmac).",
