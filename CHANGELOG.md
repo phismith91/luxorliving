@@ -11,6 +11,7 @@ documented in this file.
 
 ### Fixed
 
+- **Weather station wind speed has the `wind_speed` device class (#265)**: the M140 wind sensor was created with the unit km/h but without a device class, so Home Assistant could not offer it as a wind sensor or convert the unit. It now uses `wind_speed`. The value and unit are unchanged.
 - **Debug log no longer contains response header values**: the login and tunneling calls logged the full response headers at debug level. Only the header names are logged now, so a cookie or token sent in a header cannot end up in a log you attach to an issue.
 
 - **Services `reload` and `list_entities` work with several gateways**: they were registered per config entry, so the last gateway set up overwrote the others, and they were never removed. They are now registered once and look up the loaded gateways when called. Both take an optional `entry_id` to target a single gateway; without it, `reload` reloads all and `list_entities` lists all. `list_entities` now shows the real entity IDs from the entity registry (not `platform.unique_id`), and its platform filter offers the platforms that exist (light, sensor, binary_sensor, climate, cover). The gateway device links to the user guide instead of a missing page.
