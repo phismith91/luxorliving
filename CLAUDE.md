@@ -57,6 +57,23 @@ Defined in `.github/copilot/agent_*.md` — read these when working in their are
 | `agent_hacs_compliance.md` | HACS & HA core standards                              |
 | `agent_defect_tracker.md`  | Bug triage & regression tracking                      |
 
+## Local-only Files in `docs/`
+
+Rule: ignore only what is not meant for the public. Facts are public, source
+files are not always.
+
+- **Never public (personal data):** user mails (`.eml`), `.lxp` project files,
+  override and template YAML examples from support cases. In issues and PRs,
+  describe the problem without names or mail text.
+- **Local source material (copyright):** Theben product catalog,
+  `LUXORliving_API_Dokumentation.pdf`, the ETS5 KNX database folder
+  (`o25201v53_*`, `.knxprod`). Do not commit the files. The facts in them
+  (product names, order numbers, datapoint roles) are relevant: write those
+  into public docs, tests and plans in your own words.
+
+`*.lxp` and `docs/*.pdf` are in `.gitignore`; the rest is excluded locally via
+`.git/info/exclude`. Never stage with `git add docs/` or `git add -A`.
+
 ## Key Conventions
 
 - Async patterns only — no `asyncio.run()` in integration code
