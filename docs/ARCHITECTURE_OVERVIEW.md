@@ -21,9 +21,9 @@ Home Assistant
 │                        │             EntityMapper ──► MappedEntity[]
 │                        ▼                  │                  │
 │                  KNXGateway ◄─────────────┘                  │
-│                   │      ▲                                   │
+│                   ▲      │                                   │
 │        commands   │      │  telegrams (listeners)            │
-│                   ▼      │                                   │
+│                   │      ▼                                   │
 │   platforms: light · cover · climate · sensor · binary_sensor│
 │                   ▲                                          │
 │        Coordinator (state cache)      HTTP views:            │
@@ -137,18 +137,24 @@ has few tunneling slots and can lock up when stale sessions pile up (see
 - **Reconnect:** on a connection change xknx reconnects; the gateway renews the
   REST session and tunneling. Repeated disconnects inside a short window force a
   full refresh.
-- **Zombie watchdog:** every 30 seconds it checks xknx's error counter. If the
-  tunnel reports connected but every outgoing telegram fails its confirmation,
-  it forces a full reconnect.
+- **Zombie watchdog:** every 30 seconds it checks xknx's error counter. If at
+  least 5 new confirmation errors appear in one check window while the tunnel
+  still reports connected, it forces a full reconnect, even if other traffic
+  succeeds. After a reconnect it waits 5 minutes before it can trigger again.
 - **Read pacing:** initial reads and reads after recovery are spaced out and
   slowed down further after a reconnect.
-- **Repair issue:** a failed refresh raises a repair issue until it succeeds.
+- **Repair issue:** a failed refresh is retried with backoff (60 s, doubling, up
+  to 300 s). Only after 3 consecutive failures does a repair issue appear. It is
+  removed as soon as a refresh succeeds or the retry loop ends.
 
 ## Design decisions
 
 1. **LXP file as the source of truth.** The `.lxp` file lists every device,
-   channel and group address. The integration does not use the ETS project and
-   does not discover entities on the bus.
+   channel and group address. The integration does not use the ETS project. It
+   is the primary source. The one addition is sensor discovery: a group address
+   that is not in the LXP and sends at least 3 stable float values (DPT 9)
+   within 10 minutes becomes a sensor. Discovered sensors are stored and loaded
+   again at the next start. Push updates can create them too.
 2. **Telegrams instead of polling.** Reading every address periodically would
    load the IP1. Entities read once and then follow the telegrams.
 3. **REST only for authentication.** The REST API logs in and enables tunneling.
