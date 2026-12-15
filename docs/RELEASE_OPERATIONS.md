@@ -30,8 +30,7 @@ deleting and re-pushing the tag.
 
 ## Release candidate
 
-1. Branch from `main`: `git switch -c release/vX.Y.Z-rc.N origin/main`. Pushing
-   a `release/**` branch opens a pull request automatically.
+1. Branch from `main`: `git switch -c release/vX.Y.Z-rc.N origin/main`.
 2. Change these files:
    - `custom_components/luxor_living/manifest.json`: `version` is the base
      version `X.Y.Z`.
@@ -43,7 +42,8 @@ deleting and re-pushing the tag.
    - The block between `<!-- RELEASE_NOTES_START -->` and
      `<!-- RELEASE_NOTES_END -->` in `README.md`: one paragraph with the new
      version and the previous stable one.
-3. Run the checks locally:
+3. Commit the changes. The dry-run script refuses a dirty working tree.
+4. Run the checks locally:
 
    ```bash
    pre-commit run --all-files
@@ -53,22 +53,31 @@ deleting and re-pushing the tag.
    ./scripts/release_automation.sh --dry-run
    ```
 
-4. Open the pull request, wait for the four required checks (Pre-commit checks,
-   Run Tests, validate-hacs, validate-hassfest), squash merge.
-5. Tag the merge commit and push the tag:
+5. Push the branch and open the pull request yourself
+   (`gh pr create --base main`). Open it as a normal user, not through a
+   workflow: pull requests created with the workflow token do not start the
+   required checks.
+6. Wait for the four required checks (Pre-commit checks, Run Tests,
+   validate-hacs, validate-hassfest), then squash merge.
+7. Tag the exact merge commit of that pull request, not whatever `main` is by
+   now, and push the tag:
 
    ```bash
+   SHA=$(gh pr view <PR> --json mergeCommit -q .mergeCommit.oid)
    git fetch origin
-   git tag vX.Y.Z-rc.N origin/main
+   git tag vX.Y.Z-rc.N "$SHA"
    git push origin vX.Y.Z-rc.N
    ```
 
-6. Watch the run (`gh run list --workflow release.yml --limit 3`) and check the
+   If git cannot reach GitHub because of your SSH config, prefix the `git fetch`
+   and `git push` with `GIT_SSH_COMMAND='ssh -F /dev/null'`.
+
+8. Watch the run (`gh run list --workflow release.yml --limit 3`) and check the
    result: `gh release view vX.Y.Z-rc.N` shows `luxor_living.zip` and the
    pre-release flag.
 
 If the candidate has a problem, fix it through a normal pull request and repeat
-from step 5 with the next number. The version files stay at `X.Y.Z`.
+from step 7 with the next number. The version files stay at `X.Y.Z`.
 
 ## Test the candidate
 
@@ -84,9 +93,20 @@ When a candidate has proven itself, promote it without code changes:
 
 1. Branch `release/vX.Y.Z`. Change only the date in the CHANGELOG heading, the
    header line of `docs/releases/RELEASE_NOTES_vX.Y.Z.md` and the README release
-   block.
-2. Check, pull request and squash merge as above.
-3. Tag the merge commit `vX.Y.Z` and push it.
+   block. Open the pull request as above.
+2. Before the merge, check that nothing else reached the code since the
+   candidate. Other pull requests may have merged while you tested:
+
+   ```bash
+   git fetch origin
+   git diff --stat vX.Y.Z-rc.N origin/main -- custom_components pyproject.toml
+   ```
+
+   Any output means the stable release would contain code nobody tested. Cut
+   another candidate instead.
+
+3. Squash merge, then tag the pull request's merge commit `vX.Y.Z` as in step 7
+   above and push it.
 4. Check `gh release view vX.Y.Z`: zip attached, marked as latest. Check that
    the README release block shows the new version.
 5. Comment on the issues the release fixes. The reporter or the maintainer
@@ -101,6 +121,10 @@ existing tags.
 ## Rules
 
 - Never push to `main` and never force-push a tag.
+- Tag only the merge commit of a release pull request. `release.yml` rejects a
+  tag that is not on `main`, but a tag on an older commit runs the workflow file
+  of that commit and can skip the check. A repository tag ruleset that restricts
+  who may create `v*` tags closes that gap.
 - Never run `gh release create` or upload a zip by hand. A release without the
   zip from `release.yml` leaves an immutable tag that HACS cannot install.
 - `manifest.json` carries the base version for every candidate of a release.

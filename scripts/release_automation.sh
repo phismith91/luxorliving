@@ -83,6 +83,7 @@ if [ -f "$RELEASE_FILE_ROOT" ]; then
 elif [ -f "$RELEASE_FILE_DOCS" ]; then
   RELEASE_FILE="$RELEASE_FILE_DOCS"
 else
+  echo "ERROR: release notes file for version $VERSION is missing. Create $RELEASE_FILE_DOCS (or $RELEASE_FILE_ROOT)." >&2
   exit 1
 fi
 

@@ -28,14 +28,16 @@ When the user says any of the following, execute the **Dependabot PR Workflow**:
 The procedure lives in `docs/RELEASE_OPERATIONS.md`. Follow it step by step and
 do not improvise. In short:
 
-1. Release pull request from `release/vX.Y.Z-rc.N` with manifest, pyproject,
-   CHANGELOG, `docs/releases/RELEASE_NOTES_vX.Y.Z.md` and the README release
-   block.
+1. Release pull request from `release/vX.Y.Z-rc.N`, opened by hand with
+   `gh pr create` (a workflow-created PR does not start the checks), with
+   manifest, pyproject, CHANGELOG, `docs/releases/RELEASE_NOTES_vX.Y.Z.md` and
+   the README release block.
 2. Run the local checks, wait for the four required checks, squash merge.
-3. Tag the merge commit `vX.Y.Z-rc.N` and push the tag. `release.yml` publishes
-   the pre-release with the zip.
-4. After testing, promote with a second pull request (dates and notes only) and
-   tag `vX.Y.Z`.
+3. Tag the pull request's exact merge commit `vX.Y.Z-rc.N` and push the tag.
+   `release.yml` publishes the pre-release with the zip.
+4. After testing, promote with a second pull request (dates and notes only;
+   `git diff` against the candidate tag must show no code change) and tag
+   `vX.Y.Z`.
 5. Verify with `gh release view`. Comment on the fixed issues; the maintainer
    closes them.
 
