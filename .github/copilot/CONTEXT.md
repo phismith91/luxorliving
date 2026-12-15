@@ -1,8 +1,9 @@
 # LUXORliving Integration - Project Context
 
-**Last Updated:** 2026-05-16 **Version:** v1.1.6 (Production) **Status:** Active
-Development (Public Repository, HACS-ready) **Subscription:** GitHub Copilot
-Individual ($10/month)
+**Last Updated:** 2026-05-16 **Version:** see
+`custom_components/luxor_living/manifest.json` **Status:** Active Development
+(Public Repository, HACS-ready) **Subscription:** GitHub Copilot Individual
+($10/month)
 
 ---
 
@@ -29,8 +30,9 @@ LUXORliving KNX-Systeme über das IP1 Interface.
 
 ### Current Version Status
 
-- **Stable:** v1.1.6 (2026-05-16)
-- **Quality:** Silver (Home Assistant Compliance)
+- **Stable:** see `custom_components/luxor_living/manifest.json` and the
+  releases page
+- **Quality:** Silver is the target; the rules were last checked at v1.1.6
 - **Next Milestone:** Gold Compliance (Enhanced diagnostics, QA automation)
 - **Roadmap:** v1.2.x (community feedback, energy metering, KNX-RF)
 

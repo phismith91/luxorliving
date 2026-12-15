@@ -11,7 +11,7 @@
   ],
   "documentation": "https://github.com/phismith91/luxorliving",
   "integration_type": "hub",
-  "iot_class": "local_polling",
+  "iot_class": "local_push",
   "issue_tracker": "https://github.com/phismith91/luxorliving/issues",
   "requirements": [
     "xknx>=3.13.0",

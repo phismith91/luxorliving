@@ -1714,42 +1714,6 @@ class LuxorKNXGateway:
             "last_zombie_snapshot": self._last_zombie_snapshot,
         }
 
-    async def async_batch_read_group_addresses(
-        self, addresses: list[str], delay_ms: int = 50
-    ) -> int:
-        """Send batch read requests with small delay between each.
-
-        Args:
-            addresses: List of KNX group addresses to read
-            delay_ms: Delay in milliseconds between reads (default: 50ms)
-
-        Returns:
-            Number of successfully sent read requests
-        """
-        import asyncio
-
-        if not addresses:
-            return 0
-
-        _LOGGER.info("📖 Starting batch read of %d addresses", len(addresses))
-
-        success_count = 0
-        for i, address in enumerate(addresses):
-            if await self.async_read_group_address(address, is_initial=True):
-                success_count += 1
-
-            # Small delay to avoid overwhelming the bus
-            if i < len(addresses) - 1:  # Skip delay after last address
-                await asyncio.sleep(delay_ms / 1000.0)
-
-        _LOGGER.info(
-            "📖 Batch read completed: %d/%d successful",
-            success_count,
-            len(addresses),
-        )
-
-        return success_count
-
     @property
     def pending_initial_reads(self) -> int:
         """Return number of pending initial reads."""
