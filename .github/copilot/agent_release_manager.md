@@ -36,8 +36,8 @@ do not improvise. In short:
 3. Tag the pull request's exact merge commit `vX.Y.Z-rc.N` and push the tag.
    `release.yml` publishes the pre-release with the zip.
 4. After testing, promote with a second pull request (dates and notes only;
-   `git diff` against the candidate tag must show no code change) and tag
-   `vX.Y.Z`.
+   `git diff` against the candidate tag must show no change in
+   `custom_components`, `pyproject.toml` or `release.yml`) and tag `vX.Y.Z`.
 5. Verify with `gh release view`. Comment on the fixed issues; the maintainer
    closes them.
 

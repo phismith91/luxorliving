@@ -99,14 +99,24 @@ When a candidate has proven itself, promote it without code changes:
 
    ```bash
    git fetch origin
-   git diff --stat vX.Y.Z-rc.N origin/main -- custom_components pyproject.toml
+   git diff --stat vX.Y.Z-rc.N origin/main -- custom_components pyproject.toml .github/workflows/release.yml
    ```
 
-   Any output means the stable release would contain code nobody tested. Cut
-   another candidate instead.
+   Any output means the stable release would contain code or release tooling
+   nobody tested. Cut another candidate instead.
 
-3. Squash merge, then tag the pull request's merge commit `vX.Y.Z` as in step 7
-   above and push it.
+3. Squash merge. Another pull request may have merged since the check above, so
+   repeat the diff against the exact merge commit before you tag:
+
+   ```bash
+   SHA=$(gh pr view <PR> --json mergeCommit -q .mergeCommit.oid)
+   git fetch origin
+   git diff --stat vX.Y.Z-rc.N "$SHA" -- custom_components pyproject.toml .github/workflows/release.yml
+   ```
+
+   If it prints anything, do not tag. Tag the merge commit `vX.Y.Z` as in step 7
+   above and push it only when the diff is empty.
+
 4. Check `gh release view vX.Y.Z`: zip attached, marked as latest. Check that
    the README release block shows the new version.
 5. Comment on the issues the release fixes. The reporter or the maintainer
