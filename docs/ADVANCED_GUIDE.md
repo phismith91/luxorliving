@@ -67,9 +67,9 @@ The example uses `push_auth_method` `token`; with `bearer` or `hmac` send the
 header from the table below instead.
 
 **`value_type`:** `binary` turns the value into on/off and `percent` into a
-whole number 0–100. Without `value_type`, an integer `0` or `1` becomes off/on,
-a list or bytes of two values is decoded as a KNX 2-byte float, and anything
-else is used as sent.
+whole number (no range check; send 0–100). Without `value_type`, an integer `0`
+or `1` becomes off/on, a list or bytes of two values is decoded as a KNX 2-byte
+float, and anything else is used as sent.
 
 **Find your `entry_id`:** Developer tools → Actions → `luxor_living.reload`,
 switch to YAML mode and choose the gateway in the **Config entry ID** field. The

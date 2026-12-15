@@ -154,9 +154,9 @@ Content-Type: application/json
 ```
 
 **`value_type`:** `binary` turns the value into on/off and `percent` into a
-whole number 0–100. Without `value_type`, an integer `0` or `1` becomes off/on,
-a list or bytes of two values is decoded as a KNX 2-byte float, and anything
-else is used as sent.
+whole number (no range check; send 0–100). Without `value_type`, an integer `0`
+or `1` becomes off/on, a list or bytes of two values is decoded as a KNX 2-byte
+float, and anything else is used as sent.
 
 **Authentication (configured per integration options):**
 
