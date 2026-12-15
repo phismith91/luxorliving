@@ -1,6 +1,6 @@
 # Release Notes — v1.2.4
 
-Release candidate, 2026-12-15. Full detail per change in
+Stable release, 2026-12-15. Full detail per change in
 [CHANGELOG.md](../../CHANGELOG.md#124---2026-12-15).
 
 ## Fixed
@@ -34,7 +34,7 @@ Release candidate, 2026-12-15. Full detail per change in
 
 ## Please test
 
-- Update through HACS with "Pre-releases" enabled and restart Home Assistant.
+- Update through HACS and restart Home Assistant.
 - Entities load, lights keep their state, and the log has no new errors.
 - With an M140 weather station: wind, rain, temperature and brightness appear.
 - If a gateway restart or network drop happens, entities should recover and no
