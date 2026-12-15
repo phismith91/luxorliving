@@ -41,6 +41,25 @@ jobs:
         run: |
           python -m pytest tests/ --cov=custom_components/luxor_living --cov-report=xml -m "not enable_socket"
 
+      # main is protected, so CI cannot commit to it. The badge reads a JSON file on the
+      # unprotected "badges" branch (shields.io endpoint badge); a failure here never fails CI.
+      - name: Publish test count badge
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          COUNT=$(python -m pytest tests/ --collect-only -q -m "not enable_socket" 2>&1 | grep -oE '^[0-9]+' | head -1)
+          [ -n "$COUNT" ] || exit 0
+          git init -q /tmp/badges && cd /tmp/badges
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth=1 origin badges && git checkout -q badges || git checkout -q --orphan badges
+          printf '{"schemaVersion":1,"label":"Tests","message":"%s passing","color":"brightgreen"}\n' "$COUNT" > tests.json
+          git add tests.json
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="github-actions[bot]@users.noreply.github.com" commit -qm "ci: test count ${COUNT} [skip ci]"
+          git push -q origin HEAD:badges
+
       - name: Upload coverage reports to Codecov
         uses: codecov/codecov-action@v7
         with:
