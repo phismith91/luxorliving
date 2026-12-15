@@ -6,11 +6,14 @@ import asyncio
 import logging
 from pathlib import Path
 
-from homeassistant.config_entries import ConfigEntry
+import voluptuous as vol
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_HOST, Platform
 from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryNotReady, ServiceValidationError
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 
 from .const import (
     CONF_CONNECTION_TYPE,
@@ -46,6 +49,62 @@ PLATFORMS: list[Platform] = [
     Platform.CLIMATE,
     Platform.COVER,
 ]
+
+
+_SERVICE_SCHEMA = vol.Schema(
+    {vol.Optional("entry_id"): cv.string, vol.Optional("platform"): cv.string}
+)
+
+
+def _service_entries(hass: HomeAssistant, call: ServiceCall) -> list[ConfigEntry]:
+    """Loaded entries of this integration, narrowed to ``entry_id`` when given."""
+    entries = [
+        e for e in hass.config_entries.async_entries(DOMAIN) if e.state is ConfigEntryState.LOADED
+    ]
+    entry_id = call.data.get("entry_id")
+    if entry_id:
+        entries = [e for e in entries if e.entry_id == entry_id]
+        if not entries:
+            raise ServiceValidationError(f"No loaded LUXORliving entry with id {entry_id}")
+    return entries
+
+
+async def _async_service_reload(call: ServiceCall) -> None:
+    """Reload one entry (``entry_id``) or all loaded entries."""
+    for entry in _service_entries(call.hass, call):
+        await call.hass.config_entries.async_reload(entry.entry_id)
+
+
+async def _async_service_list_entities(call: ServiceCall) -> None:
+    """List the real entity IDs (from the entity registry) as a persistent notification."""
+    hass = call.hass
+    platform_filter = call.data.get("platform")
+    registry = er.async_get(hass)
+    lines = []
+    for entry in _service_entries(hass, call):
+        mapper = entry.runtime_data.mapper
+        for entity in mapper.entities if mapper else []:
+            if platform_filter and entity.platform.value != platform_filter:
+                continue
+            entity_id = registry.async_get_entity_id(
+                entity.platform.value, DOMAIN, entity.unique_id
+            )
+            record = registry.async_get(entity_id) if entity_id else None
+            # No record: not usable as an entity ID. Other owner: same unique_id (e.g. health).
+            if not record or record.config_entry_id != entry.entry_id:
+                continue
+            lines.append((entity_id, f"- `{entity_id}`: {entity.name} ({entity.device_name})"))
+
+    message = "**LUXORliving Entities**\n\n"
+    if platform_filter:
+        message += f"Filtered by platform: {platform_filter}\n\n"
+    message += "\n".join(line for _, line in sorted(lines)) if lines else "No entities found."
+
+    await hass.services.async_call(
+        "persistent_notification",
+        "create",
+        {"title": "LUXORliving Entity List", "message": message},
+    )
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -275,55 +334,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         manufacturer="Theben",
         model="LUXORliving",
         name="LUXORliving Gateway",
-        configuration_url="https://github.com/phismith91/luxorliving/blob/main/docs/README.md",
+        configuration_url="https://github.com/phismith91/luxorliving/blob/main/docs/USER_GUIDE.md",
     )
 
-    # Register reload service
-    async def async_reload_entry(call: ServiceCall) -> None:
-        """Reload the config entry."""
-        await hass.config_entries.async_reload(entry.entry_id)
-
-    hass.services.async_register(DOMAIN, "reload", async_reload_entry)
-
-    # Register list entities service
-    async def async_list_entities(call: ServiceCall) -> None:
-        """List entity IDs for the integration."""
-        platform_filter = call.data.get("platform")
-        entities = []
-
-        # Get all entities from mapper
-        mapper = entry.runtime_data.mapper
-        if mapper:
-            for entity in mapper.entities:
-                if platform_filter and entity.platform.value != platform_filter:
-                    continue
-                entities.append(
-                    {
-                        "entity_id": f"{entity.platform.value}.{entity.unique_id}",
-                        "name": entity.name,
-                        "device_name": entity.device_name,
-                        "platform": entity.platform.value,
-                    }
-                )
-
-        # Send as persistent notification
-        message = "**LUXORliving Entities**\n\n"
-        if platform_filter:
-            message += f"Filtered by platform: {platform_filter}\n\n"
-
-        for entity in sorted(entities, key=lambda x: x["entity_id"]):
-            message += f"- `{entity['entity_id']}`: {entity['name']} ({entity['device_name']})\n"
-
-        if not entities:
-            message += "No entities found."
-
-        await hass.services.async_call(
-            "persistent_notification",
-            "create",
-            {"title": "LUXORliving Entity List", "message": message},
+    # Services are domain-wide: register once, resolve the entries per call
+    if not hass.services.has_service(DOMAIN, "reload"):
+        hass.services.async_register(
+            DOMAIN, "reload", _async_service_reload, schema=_SERVICE_SCHEMA
         )
-
-    hass.services.async_register(DOMAIN, "list_entities", async_list_entities)
+        hass.services.async_register(
+            DOMAIN, "list_entities", _async_service_list_entities, schema=_SERVICE_SCHEMA
+        )
 
     # Register options update listener
     entry.async_on_unload(entry.add_update_listener(async_update_options))

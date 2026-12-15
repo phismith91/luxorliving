@@ -2,24 +2,37 @@ reload:
   name: Reload integration
   description:
     Reload the LUXORliving integration without restarting Home Assistant.
-  fields: {}
+  fields:
+    entry_id:
+      name: Config entry ID
+      description: Reload only this gateway. Leave empty to reload all.
+      required: false
+      selector:
+        config_entry:
+          integration: luxor_living
 
 list_entities:
   name: List entities
   description:
-    List all entity IDs for switches, lights, and sensors. Useful for updating
+    List the entity IDs of all LUXORliving entities. Useful for updating
     automations after configuration changes.
   fields:
+    entry_id:
+      name: Config entry ID
+      description: List only this gateway. Leave empty for all.
+      required: false
+      selector:
+        config_entry:
+          integration: luxor_living
     platform:
       name: Platform
-      description:
-        Filter by platform (switch, light, sensor, binary_sensor). Leave empty
-        for all.
+      description: Filter by platform. Leave empty for all.
       required: false
       selector:
         select:
           options:
-            - switch
             - light
             - sensor
             - binary_sensor
+            - climate
+            - cover
