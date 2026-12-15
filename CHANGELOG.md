@@ -7,7 +7,7 @@ documented in this file.
 
 ### Changed
 
-- **`scan_interval` is documented as what it is**: the refresh interval of the Home Assistant coordinator. It never read the KNX bus; states arrive as KNX telegrams (entities read their status address once at startup and after a reconnect). The docs no longer promise polling, `manifest.json` now says `iot_class: local_push`, and the unused batch-read helper is removed. The option stays so existing configurations keep working.
+- **`scan_interval` is documented as what it is**: the refresh interval of the Home Assistant coordinator. It never read the KNX bus; states arrive as KNX telegrams (entities read their status address once when they are added). The docs no longer promise polling, `manifest.json` now says `iot_class: local_push`, and the unused batch-read helper is removed. The option stays so existing configurations keep working.
 
 ### Fixed
 

@@ -83,7 +83,7 @@ The WS client reconnects automatically on disconnect.
 
 ### How states arrive
 
-State changes come as KNX telegrams over the tunnel, so they show up immediately. Each entity reads its status address once at startup and after a reconnect. There is no periodic read of the bus: it would load the IP1 (see the tunnel slot problems in #141 and #201). `scan_interval` therefore does not change latency or gateway load.
+State changes come as KNX telegrams over the tunnel, so they show up immediately. Each entity reads its status address once when it is added to Home Assistant. There is no periodic read of the bus: it would load the IP1 (see the tunnel slot problems in #141 and #201). `scan_interval` therefore does not change latency or gateway load.
 
 ### Recommendations
 
@@ -205,7 +205,7 @@ logger:
 | **LXP file required** | The integration cannot discover entities without a valid `.lxp` project file exported from Theben LUXORPlug. There is no way to auto-generate entity mapping without this file. |
 | **KNX/IP only** | Only KNX/IP (tunneling or routing) is supported. USB or RS232 KNX interfaces are not supported. |
 | **BAOS 777 gateway** | Tested exclusively with the Theben LUXORliving IP1 (Weinzierl BAOS 777). Other KNX/IP gateways may work but are untested. |
-| **No periodic bus read** | States arrive as KNX telegrams. Entities read their status address at startup and after a reconnect only; a device that never sends a status telegram keeps its last known state until it does. |
+| **No periodic bus read** | States arrive as KNX telegrams. Entities read their status address once when it is added to Home Assistant. A telegram missed during a connection outage is not read again, so a state can stay stale until the device sends its next telegram. |
 | **Entity names are fixed** | Entity names come from the LXP file and cannot be changed in the integration — rename them in HA's entity registry instead. |
 | **Cover tilt precision** | Tilt position is rounded to 1% steps due to KNX DPT 5.001 resolution. |
 | **No ETS project support** | Only LXP files (Theben LUXORPlug export) are supported. ETS `.knxproj` files are not parsed. |
