@@ -54,6 +54,7 @@ The integration registers an HTTP endpoint at `/api/luxor_living/push`:
 ```bash
 curl -X POST http://your-ha:8123/api/luxor_living/push \
   -H "Content-Type: application/json" \
+  -H "X-LUXOR-PUSH-TOKEN: <your_token>" \
   -d '{
     "entry_id": "<your_config_entry_id>",
     "address": "1/2/3",
@@ -62,8 +63,13 @@ curl -X POST http://your-ha:8123/api/luxor_living/push \
   }'
 ```
 
-**`value_type`:** `binary` (on/off) and `percent` (0–100) are converted. Leave
-it out for other values; they are passed on as sent.
+The example uses `push_auth_method` `token`; with `bearer` or `hmac` send the
+header from the table below instead.
+
+**`value_type`:** `binary` turns the value into on/off and `percent` into a
+whole number 0–100. Without `value_type`, an integer `0` or `1` becomes off/on,
+a list or bytes of two values is decoded as a KNX 2-byte float, and anything
+else is used as sent.
 
 **Find your `entry_id`:** Developer tools → Actions → `luxor_living.reload`,
 switch to YAML mode and choose the gateway in the **Config entry ID** field. The
@@ -73,11 +79,29 @@ YAML shows the ID.
 
 Configure `push_auth_method` in the options:
 
-| Method   | How it works                                                                                                                 |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `token`  | Sender must include `X-LUXOR-PUSH-TOKEN: <your_token>` header                                                                |
-| `bearer` | Sender must include `Authorization: Bearer <your_token>` header                                                              |
-| `hmac`   | Sender must include `X-LUXOR-PUSH-SIGNATURE: <hmac-sha256-hex>` — signature over the JSON body using `push_token` as the key |
+| Method   | How it works                                                                                     |
+| -------- | ------------------------------------------------------------------------------------------------ |
+| `token`  | Sender must include `X-LUXOR-PUSH-TOKEN: <your_token>` header                                    |
+| `bearer` | Sender must include `Authorization: Bearer <your_token>` header                                  |
+| `hmac`   | Sender must include `X-LUXOR-PUSH-SIGNATURE: <hex>`. See below for how the signature is computed |
+
+The `push_auth_method` default is `token` in the options form. An entry whose
+options were never saved has no method configured, and the webhook rejects every
+request with `403` until you open **Configure** and submit the form.
+
+**HMAC signature.** The integration parses the JSON body and signs
+`json.dumps(payload, sort_keys=True)` (Python's default separators) with
+SHA-256, using `push_token` as the key. The signature is therefore independent
+of the whitespace and key order you send, but you must compute it over that
+exact string:
+
+```python
+import hashlib, hmac, json
+
+signature = hmac.new(
+    token.encode(), json.dumps(payload, sort_keys=True).encode(), hashlib.sha256
+).hexdigest()
+```
 
 ### WebSocket Client
 
@@ -191,12 +215,14 @@ IDs are independent.
 **Check the health endpoint:**
 
 ```bash
-curl http://your-ha:8123/api/luxor_living/health
+curl -H "Authorization: Bearer <long-lived access token>" \
+  http://your-ha:8123/api/luxor_living/health
 ```
 
-Returns gateway connection state, circuit breaker state and cache statistics.
-The request needs a Home Assistant access token
-(`Authorization: Bearer <token>`).
+Returns, per gateway, the connection state and entity counts, plus cache and
+circuit breaker statistics. The request needs a Home Assistant access token in
+the `Authorization: Bearer` header. Create one under your user profile (Security
+→ Long-lived access tokens).
 
 **Enable debug logging:**
 

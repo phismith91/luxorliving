@@ -50,12 +50,12 @@ Accessible via Settings → Devices & Services → LUXORliving → **Configure**
 
 #### Advanced: Push Webhook (collapsed by default)
 
-| Option             | Type     | Default | Description                                                                                                                               |
-| ------------------ | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `push_ws_url`      | URL      | —       | WebSocket URL of an external KNX forwarder. HA opens a client connection and receives push updates from this URL. Leave empty to disable. |
-| `push_auth_method` | select   | `token` | Authentication method for incoming push requests: `token`, `bearer`, `hmac`. Requests without valid credentials get `403`.                |
-| `push_token`       | password | —       | Shared secret used for `token` and `hmac` authentication.                                                                                 |
-| `push_ws_token`    | password | —       | Bearer token sent in the `Authorization` header when connecting to `push_ws_url`.                                                         |
+| Option             | Type     | Default | Description                                                                                                                                                                                                 |
+| ------------------ | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `push_ws_url`      | URL      | —       | WebSocket URL of an external KNX forwarder. HA opens a client connection and receives push updates from this URL. Leave empty to disable.                                                                   |
+| `push_auth_method` | select   | `token` | Authentication method for incoming push requests: `token`, `bearer`, `hmac`. Requests without valid credentials get `403`. If the options were never saved there is no method and every request gets `403`. |
+| `push_token`       | password | —       | Shared secret used for `token` and `hmac` authentication.                                                                                                                                                   |
+| `push_ws_token`    | password | —       | Bearer token sent in the `Authorization` header when connecting to `push_ws_url`.                                                                                                                           |
 
 ---
 
@@ -153,16 +153,18 @@ Content-Type: application/json
 }
 ```
 
-**`value_type`:** `binary` (on/off) and `percent` (0–100) are converted; leave
-it out for other values, which are passed on as sent.
+**`value_type`:** `binary` turns the value into on/off and `percent` into a
+whole number 0–100. Without `value_type`, an integer `0` or `1` becomes off/on,
+a list or bytes of two values is decoded as a KNX 2-byte float, and anything
+else is used as sent.
 
 **Authentication (configured per integration options):**
 
-| Method   | Header                          | Description                                      |
-| -------- | ------------------------------- | ------------------------------------------------ |
-| `token`  | `X-LUXOR-PUSH-TOKEN: <secret>`  | Static shared secret                             |
-| `bearer` | `Authorization: Bearer <token>` | Bearer token                                     |
-| `hmac`   | `X-LUXOR-PUSH-SIGNATURE: <hex>` | HMAC-SHA256 of JSON body using configured secret |
+| Method   | Header                          | Description                                                                                                          |
+| -------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `token`  | `X-LUXOR-PUSH-TOKEN: <secret>`  | Static shared secret                                                                                                 |
+| `bearer` | `Authorization: Bearer <token>` | Bearer token                                                                                                         |
+| `hmac`   | `X-LUXOR-PUSH-SIGNATURE: <hex>` | HMAC-SHA256 of `json.dumps(payload, sort_keys=True)` (the parsed body, not the raw bytes) with the configured secret |
 
 ### WebSocket Client
 
@@ -177,10 +179,10 @@ incoming webhook payloads. The `push_ws_token` is sent as
 
 Internal endpoints exposed by the integration on the HA HTTP server:
 
-| Method | Path                       | Description                                                                                           |
-| ------ | -------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/luxor_living/health` | Health check: gateway status, coordinator state. Needs a Home Assistant access token                  |
-| `POST` | `/api/luxor_living/push`   | Receive external KNX state update. Authenticated by `push_auth_method`, not by a Home Assistant token |
+| Method | Path                       | Description                                                                                                                                                |
+| ------ | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`  | `/api/luxor_living/health` | Health check: per gateway `connected`, `simulation_mode` and entity counts, plus cache and circuit breaker statistics. Needs a Home Assistant access token |
+| `POST` | `/api/luxor_living/push`   | Receive external KNX state update. Authenticated by `push_auth_method`, not by a Home Assistant token                                                      |
 
 ---
 
