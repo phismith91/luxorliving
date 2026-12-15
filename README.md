@@ -45,12 +45,12 @@ into `config/custom_components/luxor_living` and restart Home Assistant.
 Go to Settings → Devices & Services → Add Integration → **LUXORliving**. The
 setup asks for:
 
-| Field               | Description                                                            |
-| ------------------- | ---------------------------------------------------------------------- |
-| LXP project file    | The `.lxp` file exported from LUXORplug, chosen with the file picker.  |
-| Gateway IP address  | IP address of the IP1 gateway, for example `192.168.1.3`.              |
-| Username / password | REST API credentials of the gateway. The username defaults to `admin`. |
-| Connection type     | `Tunneling` (recommended) or `Routing`.                                |
+| Field               | Description                                                                                                                             |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| LXP project file    | The `.lxp` file exported from LUXORplug, chosen with the file picker.                                                                   |
+| Gateway IP address  | IP address of the IP1 gateway, for example `192.168.1.3`.                                                                               |
+| Username / password | REST API credentials of the gateway. Only asked for with `Tunneling`; `Routing` needs no credentials. The username defaults to `admin`. |
+| Connection type     | `Tunneling` (recommended) or `Routing`.                                                                                                 |
 
 Home Assistant stores the password in its config-entry storage and the
 integration does not log it.
@@ -63,14 +63,14 @@ You can add several gateways. Each one is its own configuration entry.
 
 Options (Settings → Devices & Services → LUXORliving → Configure):
 
-| Option            | Description                                                                                                                                                                                                                                 |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Refresh interval  | How often the coordinator refreshes. It does not read the KNX bus, see [Data updates](#data-updates).                                                                                                                                       |
-| Discovery timeout | How long to wait for group address answers at startup. Raise it on slow networks.                                                                                                                                                           |
-| Log level         | Set to `debug` when you report a problem.                                                                                                                                                                                                   |
-| Allow diagnostics | Includes gateway state and entity details in the diagnostics download. Passwords are always redacted.                                                                                                                                       |
-| Simulation mode   | Accepts commands but sends no KNX telegrams. For testing automations without hardware.                                                                                                                                                      |
-| Push webhook      | Receives state updates from an external forwarder at `/api/luxor_living/push`. Authentication is `none`, `token`, `bearer` or `hmac`. See the [Advanced Guide](https://github.com/phismith91/luxorliving/blob/main/docs/ADVANCED_GUIDE.md). |
+| Option            | Description                                                                                                                                                                                                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Refresh interval  | How often the coordinator refreshes. It does not read the KNX bus, see [Data updates](#data-updates).                                                                                                                                                                                |
+| Discovery timeout | How long to wait for group address answers at startup. Raise it on slow networks.                                                                                                                                                                                                    |
+| Log level         | Set to `debug` when you report a problem.                                                                                                                                                                                                                                            |
+| Allow diagnostics | Includes gateway state and entity details in the diagnostics download. Passwords are always redacted.                                                                                                                                                                                |
+| Simulation mode   | Accepts commands but sends no KNX telegrams. For testing automations without hardware.                                                                                                                                                                                               |
+| Push webhook      | Receives state updates from an external forwarder at `/api/luxor_living/push`. Authentication is `token`, `bearer` or `hmac`; requests without valid credentials are rejected. See the [Advanced Guide](https://github.com/phismith91/luxorliving/blob/main/docs/ADVANCED_GUIDE.md). |
 
 ## Supported devices
 
@@ -87,7 +87,9 @@ Tested with real hardware:
 | Weather station                            | Multi-sensor                    | `sensor` (temperature, wind, brightness) and `binary_sensor` (rain) |
 | Motion detectors, window and door contacts | Binary input                    | `binary_sensor`                                                     |
 
-Each gateway also gets a connection health `binary_sensor`.
+The integration also creates a connection health `binary_sensor`. With several
+gateways it is shared, see
+[#268](https://github.com/phismith91/luxorliving/issues/268).
 
 Not supported or not tested yet: scene actuators (no role mapping in the LXP
 file), multi-gang switches with mixed functions, KNX-RF devices, energy metering
@@ -123,13 +125,13 @@ until the next telegram arrives for it.
 
 ## Troubleshooting
 
-| Problem                              | What to try                                                               |
-| ------------------------------------ | ------------------------------------------------------------------------- |
-| The integration does not load        | Open Settings → System → Logs and filter for `luxor_living`.              |
-| The gateway is unreachable           | Check the IP address and that port 3671 is reachable from Home Assistant. |
-| Tunneling fails                      | Check the gateway credentials, or try `Routing`.                          |
-| Entities are missing after a restart | Raise **Discovery timeout** in the options.                               |
-| Entities are not created             | Check that the LXP file contains group addresses, then upload it again.   |
+| Problem                              | What to try                                                                                                                                  |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| The integration does not load        | Open Settings → System → Logs and filter for `luxor_living`.                                                                                 |
+| The gateway is unreachable           | Check the IP address. `Tunneling` needs port 443 (REST API) and port 3671 (KNX/IP) reachable from Home Assistant, `Routing` needs 3671 only. |
+| Tunneling fails                      | Check the gateway credentials and port 443, or try `Routing`.                                                                                |
+| Entities are missing after a restart | Raise **Discovery timeout** in the options.                                                                                                  |
+| Entities are not created             | Check that the LXP file contains group addresses, then upload it again.                                                                      |
 
 For a bug report, set the log level to `debug`, reproduce the problem and attach
 the log (and the diagnostics download if you enabled it). More in the

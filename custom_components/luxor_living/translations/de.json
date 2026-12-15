@@ -85,7 +85,7 @@
           "push_ws_token": "Ausgehender WebSocket Bearer Token"
         },
         "data_description": {
-          "scan_interval": "Wie oft der Coordinator aktualisiert (5–300 Sekunden). Es wird nicht der KNX-Bus gelesen: Zustände kommen als KNX-Telegramme, der Standardwert passt.",
+          "scan_interval": "Wie oft der Coordinator aktualisiert wird (5–300 Sekunden). Es wird nicht der KNX-Bus gelesen: Zustände kommen als KNX-Telegramme, der Standardwert passt.",
           "simulation_mode": "Ohne echtes Gateway betreiben – Befehle werden akzeptiert, aber keine KNX-Telegramme gesendet.",
           "allow_diagnostics": "Ermöglicht den HA-Diagnose-Download mit Gateway-Status, Entitäten und Gerätedetails. Passwörter werden immer geschwärzt.",
           "log_level": "Ausführlichkeit der Integrations-Logs. 'debug' für Fehlersuche.",
