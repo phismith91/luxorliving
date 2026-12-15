@@ -30,7 +30,8 @@ configured **role** in LUXORliving.
 | `Pressure`    | hPa  | pressure      | Wetterstation              |
 | `CO2`         | ppm  | None          | CO2 Sensor                 |
 | `Brightness`  | lux  | illuminance   | Light Sensor               |
-| `WindSpeed`   | m/s  | None          | Wetterstation              |
+| `WindSpeed`   | m/s  | wind_speed    | Wetterstation              |
+| `Windgeschwindigkeit` | km/h | wind_speed | Wetterstation (M140, German role name) |
 | `RainVolume`  | mm   | precipitation | Wetterstation              |
 | `AirQuality`  | ppm  | None          | Air Quality Sensor         |
 

@@ -179,10 +179,11 @@ class TestDeviceClass:
         detector = PlatformDetector()
         assert detector.get_device_class("CO2") is None
 
-    def test_windspeed_no_device_class(self):
-        """WindSpeed role has no standard device class."""
+    def test_windspeed_device_class(self):
+        """WindSpeed and the German role use the wind_speed device class."""
         detector = PlatformDetector()
-        assert detector.get_device_class("WindSpeed") is None
+        assert detector.get_device_class("WindSpeed") == "wind_speed"
+        assert detector.get_device_class("Windgeschwindigkeit") == "wind_speed"
 
     def test_unknown_role_returns_none(self):
         """Unknown role returns None for device class."""
