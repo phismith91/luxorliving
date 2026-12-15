@@ -5,6 +5,8 @@ documented in this file.
 
 ## [Unreleased]
 
+## [1.2.4] - 2026-12-15
+
 ### Changed
 
 - **One release procedure**: `docs/RELEASE_OPERATIONS.md` now describes the

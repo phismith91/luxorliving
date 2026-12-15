@@ -18,11 +18,11 @@ the IP1 gateway (BAOS 777).
 <!-- RELEASE_NOTES_START -->
 
 **Latest release:**
-[v1.2.3](https://github.com/phismith91/luxorliving/releases/tag/v1.2.3) — fixes
-entities staying unavailable after the 4-hourly session refresh (#247), lights
-being switched off after a Home Assistant restart (#217) and restores a dimmer's
-previous brightness when it is switched on again (#237). Previous stable:
-[v1.2.2](https://github.com/phismith91/luxorliving/releases/tag/v1.2.2).
+[v1.2.4](https://github.com/phismith91/luxorliving/releases/tag/v1.2.4) — the
+M140 weather station is imported automatically (#258) and its wind sensor has
+the `wind_speed` device class (#265), the services work with several gateways,
+and a failed session refresh now retries and shows a Repairs notice. Previous
+stable: [v1.2.3](https://github.com/phismith91/luxorliving/releases/tag/v1.2.3).
 <!-- RELEASE_NOTES_END -->
 
 ## Installation
