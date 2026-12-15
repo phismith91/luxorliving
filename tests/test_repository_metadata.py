@@ -24,7 +24,7 @@ def test_pyproject_is_dependency_source_of_truth():
 
 
 def test_branch_protection_doc_lists_required_checks():
-    content = (ROOT / "docs" / "BRANCH_PROTECTION.md").read_text(encoding="utf-8")
+    content = " ".join((ROOT / "docs" / "BRANCH_PROTECTION.md").read_text(encoding="utf-8").split())
 
     assert "required status checks" in content.lower()
     for check in ("Pre-commit checks", "Run Tests", "validate-hacs", "validate-hassfest"):
