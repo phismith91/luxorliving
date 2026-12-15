@@ -32,7 +32,7 @@ This document explains the test strategies and how we run tests for the project.
 
 ## Mutation baseline
 
-Measured with mutmut 3.10, full suite (`-m "not enable_socket"`, minus three tests that only check repo files). Score = killed plus timeout over all mutants of the module. The weekly workflow `Mutation Tests` runs the two modules below and fails if a score drops under `docs/mutation-baseline.json` (`scripts/mutation_gate.py`). Raise the numbers in that file in the same commit that adds the tests.
+Measured with mutmut 3.10, full suite (`-m "not enable_socket"`, minus three tests that only check repo files). Score = killed plus timeout over all mutants of the module. The weekly workflow `Mutation Tests` runs the two modules below and compares the scores with `docs/mutation-baseline.json` (`scripts/mutation_gate.py`). The comparison is informational: a lower score shows up in the job summary but does not block anything. The commits and the run show what changed. Raise the numbers in that file when tests improve the score.
 
 | Module              | 2026-12-14 start | after e2e, fuzz and targeted tests |
 | ------------------- | ---------------- | ---------------------------------- |
