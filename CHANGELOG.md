@@ -14,12 +14,24 @@ documented in this file.
   never started the checks) are removed, `release_automation.sh` only validates,
   and `release.yml` refuses a tag that is not on `main`. AGENTS.md, the
   developer guide and the agent instructions point to it.
+- **User documentation checked against the code**: the user guide is rewritten,
+  and the reference and advanced guide are corrected (Home Assistant 2026.4.4,
+  no `switch` platform, push authentication has no `none` mode and answers
+  `403`, credentials only for Tunneling, ports 443 and 3671, actions, overrides
+  file location, diagnostics limit, wind speed unit). The push example now
+  triggers on the entity.
 - **`scan_interval` is documented as what it is**: the refresh interval of the
   Home Assistant coordinator. It never read the KNX bus; states arrive as KNX
   telegrams (entities read their status address once when they are added). The
   docs no longer promise polling, `manifest.json` now says
   `iot_class: local_push`, and the unused batch-read helper is removed. The
   option stays so existing configurations keep working.
+
+### Removed
+
+- The automation blueprint `luxor_send_push_notification.yaml` and the dashboard
+  example that listened for a `luxor_living_push` event. The integration never
+  fires that event, so both could not trigger.
 
 ### Fixed
 

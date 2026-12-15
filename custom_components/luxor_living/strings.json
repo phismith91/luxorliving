@@ -85,7 +85,7 @@
           "discovery_timeout": "How long to wait for KNX group address responses during startup (0.5–10 seconds). Increase on slow networks.",
           "push_webhook": "Optional: receive real-time KNX state updates from an external forwarder in addition to telegrams from the gateway.",
           "push_ws_url": "WebSocket URL of an external KNX forwarder (e.g. ws://192.168.1.100:8765). Leave empty to disable.",
-          "push_auth_method": "Authentication method for incoming push HTTP requests: none, token, bearer, or hmac.",
+          "push_auth_method": "Authentication method for incoming push HTTP requests: token, bearer, or hmac.",
           "push_token": "Shared secret verified on incoming push requests (token / hmac auth).",
           "push_ws_token": "Bearer token sent outbound when connecting to the WebSocket URL."
         }

@@ -207,6 +207,9 @@ automation:
 
 ### Storm protection – raise selected covers on strong wind
 
+Check the unit of your wind sensor first. Depending on the role in the LXP
+project it reports m/s or km/h, so adjust `above` to match.
+
 ```yaml
 automation:
   - alias: "Raise covers during storm"
