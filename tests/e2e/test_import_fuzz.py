@@ -30,7 +30,9 @@ APP_IDS = ["18585", "18502", "18577", "18473", "18516", "18546", "1027", "", "99
 
 # text without XML control characters; umlauts and empty strings on purpose
 text = st.text(
-    alphabet=st.characters(blacklist_categories=("Cs", "Cc"), blacklist_characters="\x00"),
+    alphabet=st.characters(
+        blacklist_categories=("Cs", "Cc"), blacklist_characters="\x00\ufffe\uffff"
+    ),
     max_size=12,
 )
 maybe = st.one_of(st.none(), text)  # None = attribute missing
@@ -112,7 +114,8 @@ def test_import_never_raises_and_entities_are_sane(devices):
         path.write_text(xml, encoding="utf-8")
         project = asyncio.run(LXPParser(path).parse())
     entities = EntityMapper(project).entities
-    ids = [e.unique_id for e in entities]
+    # unique_id is only unique per platform (an OnOff light and binary sensor may share one)
+    ids = [(e.platform, e.unique_id) for e in entities]
     assert len(ids) == len(set(ids)), f"duplicate unique_ids: {ids}"
     for e in entities:
         assert e.unique_id, "empty unique_id"

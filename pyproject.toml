@@ -153,6 +153,8 @@ ignore_missing_imports = true
 [tool.mutmut]
 paths_to_mutate = ["custom_components/luxor_living"]
 tests_dir = ["tests"]
+# test_mutation_gate.py runs the gate script and reads the baseline file
+also_copy = ["scripts/mutation_gate.py", "docs/mutation-baseline.json"]
 # The three ignored metadata tests read repo files (hacs.json, .github/*) that do not
 # exist in mutmut's copy under mutants/; they check repo layout, not code.
 pytest_add_cli_args = [
