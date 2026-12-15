@@ -29,7 +29,8 @@ jobs:
           python -m pip install -e ".[dev,mutation]"
 
       - name: Run mutmut (parser and mapper)
-        run: mutmut run "custom_components.luxor_living.lxp_parser*" "custom_components.luxor_living.entity_mapper*"
+        run: |
+          mutmut run "custom_components.luxor_living.lxp_parser*" "custom_components.luxor_living.entity_mapper*"
 
       - name: Save results
         run: mutmut results --all true | tee mutmut-results.txt
@@ -37,7 +38,8 @@ jobs:
       # Informational only: a lower score is documented, not a blocker.
       - name: Compare with the baseline
         continue-on-error: true
-        run: python scripts/mutation_gate.py < mutmut-results.txt | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          python scripts/mutation_gate.py < mutmut-results.txt | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload mutation results
         if: always()
