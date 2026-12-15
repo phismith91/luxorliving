@@ -123,8 +123,10 @@ existing tags.
 - Never push to `main` and never force-push a tag.
 - Tag only the merge commit of a release pull request. `release.yml` rejects a
   tag that is not on `main`, but a tag on an older commit runs the workflow file
-  of that commit and can skip the check. A repository tag ruleset that restricts
-  who may create `v*` tags closes that gap.
+  of that commit and can skip the check. Only care prevents this: a tag ruleset
+  would not help, because the maintainer and the agents work with the same admin
+  token. A wrong tag is visible (version gate, zip) and is replaced by the next
+  candidate number.
 - Never run `gh release create` or upload a zip by hand. A release without the
   zip from `release.yml` leaves an immutable tag that HACS cannot install.
 - `manifest.json` carries the base version for every candidate of a release.
