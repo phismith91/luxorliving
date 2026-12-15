@@ -23,17 +23,17 @@ configured **role** in LUXORliving.
 
 ### Supported Roles
 
-| Role          | Unit | Device Class  | Example                    |
-| ------------- | ---- | ------------- | -------------------------- |
-| `Temperature` | °C   | temperature   | iON4 Sensor, Wetterstation |
-| `Humidity`    | %    | humidity      | Wetterstation              |
-| `Pressure`    | hPa  | pressure      | Wetterstation              |
-| `CO2`         | ppm  | None          | CO2 Sensor                 |
-| `Brightness`  | lux  | illuminance   | Light Sensor               |
-| `WindSpeed`   | m/s  | wind_speed    | Wetterstation              |
-| `Windgeschwindigkeit` | km/h | wind_speed | Wetterstation (M140, German role name) |
-| `RainVolume`  | mm   | precipitation | Wetterstation              |
-| `AirQuality`  | ppm  | None          | Air Quality Sensor         |
+| Role                  | Unit | Device Class  | Example                                |
+| --------------------- | ---- | ------------- | -------------------------------------- |
+| `Temperature`         | °C   | temperature   | iON4 Sensor, Wetterstation             |
+| `Humidity`            | %    | humidity      | Wetterstation                          |
+| `Pressure`            | hPa  | pressure      | Wetterstation                          |
+| `CO2`                 | ppm  | None          | CO2 Sensor                             |
+| `Brightness`          | lux  | illuminance   | Light Sensor                           |
+| `WindSpeed`           | m/s  | wind_speed    | Wetterstation                          |
+| `Windgeschwindigkeit` | km/h | wind_speed    | Wetterstation (M140, German role name) |
+| `RainVolume`          | mm   | precipitation | Wetterstation                          |
+| `AirQuality`          | ppm  | None          | Air Quality Sensor                     |
 
 ### Detection Logic
 
@@ -329,7 +329,5 @@ self._knx_gateway.register_telegram_listener(
 
 ## Related Documentation
 
-- [KNX Implementation](KNX_IMPLEMENTATION.md) - Protocol details
-- [Installation](INSTALLATION.md) - Setup guide
 - [Entity Mapper](../custom_components/luxor_living/entity_mapper.py) - Entity
   detection logic

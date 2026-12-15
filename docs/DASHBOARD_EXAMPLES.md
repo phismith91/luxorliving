@@ -79,7 +79,7 @@ type: vertical-stack
 cards:
   # Lights
   - type: entities
-    title: 💡 Lighting
+    title: Lighting
     entities:
       - entity: light.living_room_ceiling
         name: Ceiling
@@ -88,7 +88,7 @@ cards:
 
   # Covers
   - type: entities
-    title: 🪟 Blinds
+    title: Blinds
     entities:
       - entity: cover.living_room_balcony
         name: Balcony
@@ -201,7 +201,7 @@ type: vertical-stack
 cards:
   # Room temperatures (template sensors)
   - type: entities
-    title: 🌡️ Room temperatures
+    title: Room temperatures
     entities:
       - entity: sensor.living_room_current_temperature
         name: Living room
@@ -212,7 +212,7 @@ cards:
 
   # Targets
   - type: entities
-    title: 🎯 Target temperatures
+    title: Target temperatures
     entities:
       - entity: climate.living_room
         name: Living room
@@ -223,7 +223,7 @@ cards:
 
   # Valve positions (template sensors)
   - type: entities
-    title: 📊 Valve positions
+    title: Valve positions
     entities:
       - entity: sensor.living_room_valve_position
         name: Living room
@@ -237,43 +237,25 @@ cards:
 
 ---
 
-## Push Webhook Example Automation (Practical Example)
+## Reacting to a pushed value
+
+A value that arrives through the push webhook updates the entity like any KNX
+telegram. The integration fires no event of its own, so trigger on the entity:
 
 ```yaml
-alias: "Forward LUXOR push to notification"
-description:
-  "Example automation that reacts to push webhook and sends a notification."
-trigger:
-  - platform: event
-    event_type: luxor_living_push
-    event_data:
-      entry_id: "entry_1"
-
-condition: []
-
-action:
-  - service: notify.mobile_app_phil
+alias: "Notify when the garage door opens"
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.garage_door
+    to: "on"
+actions:
+  - action: notify.mobile_app_your_device
     data:
-      title: "LUXOR Push"
-      message:
-        "Address {{ trigger.event.data.address }} changed to {{
-        trigger.event.data.value }}"
+      message: "Garage door opened"
 mode: single
 ```
 
-This automation demonstrates how external pushes can be used to trigger
-user-facing actions; adapt the service and message to your environment.
-
----
-
-## Blueprints
-
-### Notification on LUXOR push
-
-A simple automation blueprint is available at
-`blueprints/automation/luxor_send_push_notification.yaml` — use it to create
-instance automations that notify mobile apps or other services when a push
-arrives from a specific `entry_id`.
+Replace the entity and the notify service with your own.
 
 ---
 
