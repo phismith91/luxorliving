@@ -4,19 +4,17 @@ set -euo pipefail
 # release_automation.sh
 # Automated release helper for LUXORliving
 # Usage:
-#  ./scripts/release_automation.sh [--dry-run] [--update-readme] [--remote user@host]
+#  ./scripts/release_automation.sh [--dry-run] [--remote user@host]
 
 DRY_RUN=0
-UPDATE_README=0
 REMOTE_HOST=""
 
 print_help() {
   cat <<EOF
-Usage: $0 [--dry-run] [--update-readme] [--remote user@host]
+Usage: $0 [--dry-run] [--remote user@host]
 
 Options:
   --dry-run         Validate steps without creating tags/releases
-  --update-readme   Update README release block automatically if mismatch
   --remote HOST     Optional: SSH host to perform post-deploy verification
 EOF
 }
@@ -24,12 +22,16 @@ EOF
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dry-run) DRY_RUN=1; shift ;;
-    --update-readme) UPDATE_README=1; shift ;;
     --remote) REMOTE_HOST="$2"; shift 2 ;;
     -h|--help) print_help; exit 0 ;;
     *) echo "Unknown arg: $1"; print_help; exit 1 ;;
   esac
 done
+
+if [ "$DRY_RUN" -ne 1 ]; then
+  echo "ERROR: this script only validates (use --dry-run). Tags and releases go through docs/RELEASE_OPERATIONS.md and release.yml." >&2
+  exit 1
+fi
 
 run() {
   echo "+ $*"
@@ -69,15 +71,8 @@ fi
 SECTION=$(awk '/<!-- RELEASE_NOTES_START -->/{flag=1;next}/<!-- RELEASE_NOTES_END -->/{flag=0}flag' README.md)
 if ! grep -q "$VERSION" <<<"$SECTION"; then
   echo "README release block does not contain version $VERSION"
-  if [ "$UPDATE_README" -eq 1 ]; then
-    echo "Updating README release block..."
-    ./scripts/update_readme_release.sh "$VERSION"
-    run git add README.md
-    run git commit -m "chore(release): update README release block to $VERSION"
-  else
-    echo "Run with --update-readme to update README automatically or update it manually." >&2
-    exit 1
-  fi
+  echo "Update the README release block in the release pull request." >&2
+  exit 1
 fi
 
 # Ensure release notes file exists (root preferred, fallback to docs/releases)
@@ -88,7 +83,7 @@ if [ -f "$RELEASE_FILE_ROOT" ]; then
 elif [ -f "$RELEASE_FILE_DOCS" ]; then
   RELEASE_FILE="$RELEASE_FILE_DOCS"
 else
-  echo "ERROR: Release notes file for version $VERSION is missing. Create $RELEASE_FILE_ROOT in repo root or $RELEASE_FILE_DOCS in docs/releases, or run with --update-readme to auto-generate it from CHANGELOG." >&2
+  echo "ERROR: release notes file for version $VERSION is missing. Create $RELEASE_FILE_DOCS (or $RELEASE_FILE_ROOT)." >&2
   exit 1
 fi
 

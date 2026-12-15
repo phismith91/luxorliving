@@ -3,7 +3,7 @@ name: Release
 # Triggered by pushing a version tag.
 # Stable:     v0.8.0   → published as latest release
 # Pre-release: v0.8.0-rc.1, v0.8.0-beta.1, v0.8.0-alpha.1 → published as pre-release
-# Use bump-version.yml to prepare the version bump, then push the tag manually.
+# Prepare the release through a pull request (docs/RELEASE_OPERATIONS.md), then push the tag.
 on:
   push:
     tags:
@@ -27,6 +27,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref:
+            ${{ github.event_name == 'workflow_dispatch' &&
+            format('refs/tags/{0}', github.event.inputs.tag) || github.ref }}
+
+      - name: Require tag commit on main
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "❌ Tag commit is not on main. Merge the release pull request first, then tag the merge commit."
+            exit 1
+          fi
 
       - name: Resolve tag and version
         id: meta
@@ -58,7 +71,7 @@ jobs:
           BASE_VERSION="${{ steps.meta.outputs.base_version }}"
           if [ "$MANIFEST" != "$BASE_VERSION" ]; then
             echo "❌ Version mismatch: manifest.json=$MANIFEST  tag base=$BASE_VERSION"
-            echo "   Run bump-version.yml first, or update manifest.json and re-tag."
+            echo "   Fix manifest.json through a pull request and tag the new merge commit with the next number."
             exit 1
           fi
           echo "✅ Version match: manifest=$MANIFEST  tag=${{ steps.meta.outputs.tag }}"
@@ -81,7 +94,7 @@ jobs:
               echo "Pre-release ${{ steps.meta.outputs.tag }} — changelog entry pending." > release_notes.md
             else
               echo "❌ No CHANGELOG.md entry found for version $BASE_VERSION"
-              echo "   Add a '## [$BASE_VERSION] - YYYY-MM-DD' section, or run bump-version.yml."
+              echo "   Add a '## [$BASE_VERSION] - YYYY-MM-DD' section."
               exit 1
             fi
           fi

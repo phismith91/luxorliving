@@ -71,54 +71,16 @@ ssh -F /dev/null <HA_USER>@<HA_HOST> \
 5. ✅ Diagnostik herunterladen
 6. ✅ Services aufrufen
 7. ✅ HA Logs prüfen
-8. ✅ Bei Erfolg → Release erstellen
+8. ✅ Bei Erfolg → Release-Prozess (`docs/RELEASE_OPERATIONS.md`)
 
 ---
 
 ## 📦 Release-Prozess
 
-### Vor jedem Release
-
-**1. Tests laufen lassen:**
-
-```bash
-python -m pytest tests/ -v
-# ERWARTUNG: Alle Tests passing
-```
-
-**2. Optional:** Deploy + Test auf Remote HA (siehe oben)
-
-**3. Version bumpen:**
-
-- `custom_components/luxor_living/manifest.json` → "version"
-- `CHANGELOG.md` aktualisieren
-
-**4. Git Operations (mit SSH workaround!):**
-
-```bash
-git add -A
-git commit -m "Release vX.Y.Z"
-git tag -a vX.Y.Z -m "Release notes..."
-
-# IMPORTANT: Use -F /dev/null for git operations!
-GIT_SSH_COMMAND='ssh -F /dev/null' git push origin main
-GIT_SSH_COMMAND='ssh -F /dev/null' git push origin vX.Y.Z
-```
-
-**5. GitHub Release erstellen:**
-
-```bash
-gh release create vX.Y.Z \
-  --title "vX.Y.Z - Title" \
-  --notes-file RELEASE_NOTES.md \
-  --latest
-```
-
-### Nach Release
-
-- ✅ Release Notes committen
-- ✅ Archiv aufräumen (falls gewünscht)
-- ✅ `CHANGELOG.md` für nächste Version vorbereiten
+Siehe `docs/RELEASE_OPERATIONS.md`. Kurz: Release-PR, Release-Candidate-Tag
+`vX.Y.Z-rc.N` auf dem Merge-Commit, danach Stable-PR und Tag `vX.Y.Z`.
+`release.yml` baut die Zip und veröffentlicht. Nie direkt auf `main` pushen, nie
+`git add -A`, nie ein Release von Hand mit `gh release create` anlegen.
 
 ---
 

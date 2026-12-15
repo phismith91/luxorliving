@@ -87,9 +87,9 @@ GIT_SSH_COMMAND='ssh -F /dev/null' git push
 
 ### Official Release Deployment
 
-- Users installieren via HACS (planned for v1.0.0)
-- Manual download via GitHub Releases
-- File upload to `/config/custom_components/`
+- Users install through HACS
+- Manual install: unpack `luxor_living.zip` from the GitHub release into
+  `/config/custom_components/luxor_living`
 
 ### Hardware Setup (Production)
 
@@ -271,24 +271,12 @@ luxorliving/
 - **MINOR (0.X.0):** New features, backward compatible
 - **PATCH (0.0.X):** Bug fixes, enhancements
 
-### Release Checklist
+### Release Procedure
 
-1. **Format Code:**
-   `black custom_components tests scripts && isort custom_components tests scripts`
-2. **Run Tests:** `pytest tests/ -v -m "not enable_socket"` (all 294 passing)
-3. **Validate Locally:**
-   `./scripts/validate_readme.sh && ./scripts/check_release_notes.sh`
-4. **Update Metadata:**
-   - Bump `manifest.json` "version"
-   - Update `CHANGELOG.md` (move [Unreleased] to [X.Y.Z])
-   - Update README.md release section and test count
-   - Create `RELEASE_NOTES_vX.Y.Z.md`
-5. **Create PR:** Push to branch, open PR, wait for green CI
-6. **Merge PR:** Only after all checks pass (Release Manager authority)
-7. **Tag & Release:** Create tag, build ZIP, `gh release create`
-8. Optional: Deploy + Test auf Remote HA
-
-**Siehe `agent_release_manager.md` für vollständigen Workflow**
+The procedure is in `docs/RELEASE_OPERATIONS.md`: a release pull request, a
+release candidate tag on the pull request's merge commit, then a stable
+promotion. `release.yml` builds the ZIP and publishes the release when the tag
+is pushed. Never build the ZIP or run `gh release create` by hand.
 
 ---
 
