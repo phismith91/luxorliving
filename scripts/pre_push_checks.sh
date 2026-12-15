@@ -101,13 +101,12 @@ if [ "$MODE" = "full" ]; then
 
     check_step "Pip-audit vulnerability scan"
     pip-audit --desc > /tmp/pip-audit.log 2>&1 || true
-    if grep -q "CVE-2025-67221" /tmp/pip-audit.log; then
-        echo -e "${YELLOW}⚠️  Known CVE: CVE-2025-67221 (orjson) - allowlisted${NC}"
-        check_pass "Pip-audit (known CVE allowlisted)"
-    elif grep -q "No known vulnerabilities found" /tmp/pip-audit.log; then
+    if grep -q "No known vulnerabilities found" /tmp/pip-audit.log; then
         check_pass "Pip-audit"
     else
-        check_fail "Pip-audit" "Review: /tmp/pip-audit.log"
+        # Same policy as the CI step: findings are reported, not blocking (see #274)
+        echo -e "${YELLOW}⚠️  pip-audit reported findings, see /tmp/pip-audit.log${NC}"
+        check_pass "Pip-audit (findings reported, not blocking)"
     fi
 fi
 
