@@ -8,12 +8,14 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   test:
     name: Run Tests
     runs-on: ubuntu-latest
+    outputs:
+      test_count: ${{ steps.count.outputs.count }}
 
     steps:
       - name: Checkout code
@@ -41,31 +43,11 @@ jobs:
         run: |
           python -m pytest tests/ --cov=custom_components/luxor_living --cov-report=xml -m "not enable_socket"
 
-      - name: Update test count badge in README
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: Count tests that run in CI
+        id: count
         run: |
-          COUNT=$(python -m pytest tests/ --collect-only -q 2>&1 | grep "tests collected" | awk '{print $1}')
-          if [ -n "$COUNT" ]; then
-            sed -i "s|Tests-[0-9]*%20passing|Tests-${COUNT}%20passing|g" README.md
-            sed -i "s|\[Tests: [0-9]*\]|\[Tests: ${COUNT}\]|g" README.md
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git diff --quiet README.md || git commit -am "ci: update test count badge to ${COUNT} [skip ci]"
-            git push
-          fi
-
-      - name: Update test count badge in README
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          COUNT=$(python -m pytest tests/ --collect-only -q 2>&1 | grep "tests collected" | awk '{print $1}')
-          if [ -n "$COUNT" ]; then
-            sed -i "s|Tests-[0-9]*%20passing-brightgreen\.svg|Tests-${COUNT}%20passing-brightgreen.svg|g" README.md
-            sed -i "s|\[Tests: [0-9]*\]|\[Tests: ${COUNT}\]|g" README.md
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git diff --quiet README.md || git commit -am "ci: update test count badge to ${COUNT} [skip ci]"
-            git push
-          fi
+          COUNT=$(python -m pytest tests/ --collect-only -q -m "not enable_socket" 2>&1 | grep -oE '^[0-9]+' | head -1)
+          echo "count=${COUNT}" >> "$GITHUB_OUTPUT"
 
       - name: Upload coverage reports to Codecov
         uses: codecov/codecov-action@v7
@@ -75,3 +57,37 @@ jobs:
           flags: unittests
           name: codecov-umbrella
           fail_ci_if_error: false
+
+  # main is protected, so CI cannot commit to it. The test count badge reads a JSON file on
+  # the unprotected "badges" branch (shields.io endpoint badge). Only this job gets write access.
+  badge:
+    name: Publish test count badge
+    needs: test
+    if:
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.test.outputs.test_count != ''
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: write
+    concurrency:
+      group: test-count-badge
+      cancel-in-progress: true
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      COUNT: ${{ needs.test.outputs.test_count }}
+    steps:
+      - name: Write tests.json to the badges branch
+        run: |
+          git init -q /tmp/badges && cd /tmp/badges
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          for attempt in 1 2 3; do
+            git fetch -q --depth=1 origin badges 2>/dev/null && git checkout -q -B badges FETCH_HEAD || git checkout -q --orphan badges
+            printf '{"schemaVersion":1,"label":"Tests","message":"%s passing","color":"brightgreen"}\n' "$COUNT" > tests.json
+            git add tests.json
+            git diff --cached --quiet && exit 0
+            git -c user.name="github-actions[bot]" -c user.email="github-actions[bot]@users.noreply.github.com" commit -qm "ci: test count ${COUNT} [skip ci]"
+            git push -q origin HEAD:badges && exit 0
+            sleep $((attempt * 3))
+          done
+          exit 1

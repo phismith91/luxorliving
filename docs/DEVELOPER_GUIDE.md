@@ -133,7 +133,7 @@ Two main workflows in `.github/workflows/`:
 1. Install dependencies
 2. Run `pytest` with coverage (`--cov=custom_components/luxor_living`)
 3. Upload coverage to Codecov (token: `CODECOV_TOKEN` secret)
-4. On merge to `main`: auto-update the test count badge in `README.md`
+4. On merge to `main`: the CI writes the test count to `tests.json` on the unprotected `badges` branch; the README badge reads it (shields.io endpoint badge). Nothing is committed to `main`
 
 **`release.yml`** — triggered by pushing a version tag:
 
