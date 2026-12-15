@@ -93,8 +93,8 @@ class PlatformDetector:
         "HelligkeitMitte": "illuminance",  # German variant
         "HelligkeitLinks": "illuminance",
         "HelligkeitRechts": "illuminance",
-        "WindSpeed": None,  # No standard device class for wind speed
-        "Windgeschwindigkeit": None,  # German variant
+        "WindSpeed": "wind_speed",
+        "Windgeschwindigkeit": "wind_speed",  # German variant
         "RainVolume": "precipitation",
         "AirQuality": None,
     }
