@@ -8,7 +8,7 @@ instructions, and quality gates are in `AGENTS.md`.
 
 Home Assistant custom integration for Theben LUXORliving KNX systems via the
 IP1 interface (BAOS REST API). HACS-ready, Python 3.13+, pytest, HA 2026.4.x.
-Current stable version: v1.1.14.
+Current version: see `custom_components/luxor_living/manifest.json`.
 
 ## Dual-AI Setup
 

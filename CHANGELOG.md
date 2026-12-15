@@ -5,6 +5,10 @@ documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- **`scan_interval` is documented as what it is**: the refresh interval of the Home Assistant coordinator. It never read the KNX bus; states arrive as KNX telegrams (entities read their status address once when they are added). The docs no longer promise polling, `manifest.json` now says `iot_class: local_push`, and the unused batch-read helper is removed. The option stays so existing configurations keep working.
+
 ### Fixed
 
 - **Debug log no longer contains response header values**: the login and tunneling calls logged the full response headers at debug level. Only the header names are logged now, so a cookie or token sent in a header cannot end up in a log you attach to an issue.

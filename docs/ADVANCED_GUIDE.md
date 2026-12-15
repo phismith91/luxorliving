@@ -14,7 +14,7 @@ The options form has two sections: **Standard** (visible by default) and **Push 
 
 | Option | Default | Range | Notes |
 | --- | --- | --- | --- |
-| `scan_interval` | `30` s | 5–300 | Polling interval. With push active, 60–120 s is a good value. Below 10 s puts noticeable load on the gateway REST API. |
+| `scan_interval` | `30` s | 5–300 | Refresh interval of the Home Assistant coordinator. It does **not** read the KNX bus: states arrive as KNX telegrams. The default is fine. |
 | `simulation_mode` | `false` | — | Full dry-run: no real KNX telegrams sent. State changes are accepted and stored in memory only. |
 | `allow_diagnostics` | `false` | — | See [Diagnostics Export](#diagnostics-export) below. |
 | `log_level` | `info` | debug / info / warning / error | Applied at runtime without restart via the integration's log handler. |
@@ -81,18 +81,12 @@ The WS client reconnects automatically on disconnect.
 
 ## Performance Tuning
 
-### Polling vs Push
+### How states arrive
 
-| Mode | Latency | Gateway Load | Setup complexity |
-| --- | --- | --- | --- |
-| Polling only (default) | Up to `scan_interval` | Moderate | None |
-| Push + polling (hybrid) | < 1 s for pushed states | Low | Requires forwarder |
+State changes come as KNX telegrams over the tunnel, so they show up immediately. Each entity reads its status address once when it is added to Home Assistant. There is no periodic read of the bus: it would load the IP1 (see the tunnel slot problems in #141 and #201). `scan_interval` therefore does not change latency or gateway load.
 
 ### Recommendations
 
-- **Default setup (no forwarder):** `scan_interval = 30` is fine for most homes.
-- **Large LXP project (50+ entities):** Consider `scan_interval = 60`. Startup reads all states in parallel (~30 ms per entity), so 50 entities ≈ 1.5 s startup time.
-- **With push webhook:** Set `scan_interval = 120`. Push handles real-time updates; polling is just a safety net for missed telegrams.
 - **Circuit breaker:** If your gateway goes offline repeatedly, the circuit breaker opens and commands are rejected immediately. It auto-recovers. No configuration needed.
 
 ---
@@ -201,7 +195,6 @@ logger:
 | Push webhook returns 401 | Wrong auth header or token | Verify `push_auth_method` and header name match |
 | WS client disconnects repeatedly | Forwarder not ready at HA start | Normal — WS client reconnects automatically |
 | Circuit breaker stays open | Gateway unreachable for extended period | Check gateway IP, port 3671 reachable, BAOS service running |
-| Performance very slow | Large LXP + low `scan_interval` | Increase `scan_interval` or enable push |
 
 ---
 
@@ -212,7 +205,7 @@ logger:
 | **LXP file required** | The integration cannot discover entities without a valid `.lxp` project file exported from Theben LUXORPlug. There is no way to auto-generate entity mapping without this file. |
 | **KNX/IP only** | Only KNX/IP (tunneling or routing) is supported. USB or RS232 KNX interfaces are not supported. |
 | **BAOS 777 gateway** | Tested exclusively with the Theben LUXORliving IP1 (Weinzierl BAOS 777). Other KNX/IP gateways may work but are untested. |
-| **State latency (polling)** | Without push webhook, state updates arrive at most every `scan_interval` seconds. Physical KNX switch presses are not reflected until the next poll unless push is configured. |
+| **No periodic bus read** | States arrive as KNX telegrams. Entities read their status address once when it is added to Home Assistant. A telegram missed during a connection outage is not read again, so a state can stay stale until the device sends its next telegram. |
 | **Entity names are fixed** | Entity names come from the LXP file and cannot be changed in the integration — rename them in HA's entity registry instead. |
 | **Cover tilt precision** | Tilt position is rounded to 1% steps due to KNX DPT 5.001 resolution. |
 | **No ETS project support** | Only LXP files (Theben LUXORPlug export) are supported. ETS `.knxproj` files are not parsed. |

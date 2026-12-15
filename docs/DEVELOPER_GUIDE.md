@@ -11,7 +11,7 @@ The integration follows the HA coordinator pattern. Key components:
 | File / Module | Responsibility |
 | --- | --- |
 | `config_flow.py` | Setup wizard, reconfigure, options flow (sections: standard + push webhook) |
-| `coordinator.py` | HA DataUpdateCoordinator — polls BAOS REST every `scan_interval` |
+| `coordinator.py` | HA DataUpdateCoordinator — passive state cache; states arrive as KNX telegrams, `scan_interval` is only its refresh interval |
 | `knx_gateway.py` | KNX/IP tunneling/routing connection, telegram send/receive, circuit breaker |
 | `entity_mapper.py` | Parses LXP file → maps datapoints → creates HA entity definitions |
 | `lxp_parser.py` | XML parser for `.lxp` project files (uses defusedxml) |

@@ -38,7 +38,7 @@ Accessible via Settings → Devices & Services → LUXORliving → **Configure**
 
 | Option | Type | Default | Range | Description |
 | --- | --- | --- | --- | --- |
-| `scan_interval` | integer | `30` | 5–300 s | How often HA polls the gateway for entity state updates. Lower = more responsive, higher = less network load. With Push Webhook active, 60–120 s is sufficient. |
+| `scan_interval` | integer | `30` | 5–300 s | Refresh interval of the Home Assistant coordinator. It does not read the KNX bus; states arrive as KNX telegrams, so the default is fine. |
 | `simulation_mode` | boolean | `false` | — | Runs the integration without a real gateway. Useful for testing automations and dashboards on hardware-free setups. |
 | `allow_diagnostics` | boolean | `false` | — | Controls what the HA diagnostics export includes. See [Diagnostics](#diagnostics-export). |
 | `log_level` | select | `info` | debug / info / warning / error | Verbosity of integration logs in the HA log file. Use `debug` for troubleshooting. |
