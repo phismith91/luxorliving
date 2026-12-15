@@ -75,7 +75,6 @@ async def test_device_shape_maps_to_golden_entities(tmp_path, dev, shape, key):
     assert actual == GOLDEN[key]
 
 
-@pytest.mark.xfail(strict=True, reason="#258: M140 channels are dropped; fixed by PR #260")
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "shape",

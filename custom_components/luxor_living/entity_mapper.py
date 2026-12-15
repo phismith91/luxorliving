@@ -9,7 +9,7 @@ from homeassistant.const import Platform
 from xknx.telegram.address import GroupAddress
 
 from .const import DOMAIN
-from .lxp_parser import LXPActuator, LXPDevice, LXPProject, LXPSensor
+from .lxp_parser import LXPActuator, LXPDevice, LXPParser, LXPProject, LXPSensor
 from .mapped_entity import MappedEntity
 from .override_handler import OverrideHandler
 from .platform_detector import PlatformDetector
@@ -315,7 +315,7 @@ class EntityMapper:
             return
 
         # Special handling for Wetterstation: extract individual sensor entities
-        if "wetterstation" in device.name.lower():
+        if LXPParser._is_weather_station_device(device.name, device.app_id):
             self._map_wetterstation_sensor(device, sensor, datapoints)
             return
 

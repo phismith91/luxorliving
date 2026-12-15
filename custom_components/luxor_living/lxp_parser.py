@@ -38,6 +38,13 @@ def _safe_int(value: str, default: int, what: str) -> int:
 
 NAMESPACE = "{http://www.theben.de/LUXORplug/2016/12}"
 
+# LXP appId (= ApplicationNumber in the Theben KNX database) of the weather station
+# LUXORliving M140 (order numbers 4800490 and 4800493). In the LXP the device keeps its
+# product name plus a counter ("M140 Nr.36") and every channel is exported as
+# affected="0", so the name check alone misses it. The M130 weather central
+# (appId 1170) is not listed: its LXP roles are unverified.
+WEATHER_STATION_APP_IDS = frozenset({"18585"})
+
 
 @dataclass
 class CacheEntry:
@@ -266,13 +273,18 @@ class LXPParser:
         self.include_unaffected = include_unaffected
 
     @staticmethod
-    def _is_weather_station_device(name: str) -> bool:
-        """Return True if the device name indicates a weather station.
+    def _is_weather_station_device(name: str, app_id: str = "") -> bool:
+        """Return True if the device is a weather station.
 
-        Matches German and English naming variants commonly used in LXP exports.
+        Matches the M140 by LXP appId, which the user cannot rename, and German and
+        English naming variants commonly used in LXP exports.
         """
         lower = name.lower()
-        return "wetterstation" in lower or "weather station" in lower
+        return (
+            app_id in WEATHER_STATION_APP_IDS
+            or "wetterstation" in lower
+            or "weather station" in lower
+        )
 
     @classmethod
     async def parse_cached(
@@ -401,7 +413,7 @@ class LXPParser:
         _LOGGER.debug("Parsing device: %s (%s)", name, serial)
 
         # Decide whether to force-include unaffected elements for this device
-        force_include_unaffected = self._is_weather_station_device(name)
+        force_include_unaffected = self._is_weather_station_device(name, app_id)
 
         # Parse sensors
         sensors = []
