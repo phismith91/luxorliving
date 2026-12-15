@@ -90,10 +90,10 @@ async def _async_service_list_entities(call: ServiceCall) -> None:
                 entity.platform.value, DOMAIN, entity.unique_id
             )
             record = registry.async_get(entity_id) if entity_id else None
-            if record and record.config_entry_id != entry.entry_id:
-                continue  # same unique_id (e.g. the health sensor) registered by another gateway
-            shown = entity_id or entity.unique_id
-            lines.append((shown, f"- `{shown}`: {entity.name} ({entity.device_name})"))
+            # No record: not usable as an entity ID. Other owner: same unique_id (e.g. health).
+            if not record or record.config_entry_id != entry.entry_id:
+                continue
+            lines.append((entity_id, f"- `{entity_id}`: {entity.name} ({entity.device_name})"))
 
     message = "**LUXORliving Entities**\n\n"
     if platform_filter:

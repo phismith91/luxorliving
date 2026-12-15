@@ -111,3 +111,14 @@ async def test_list_entities_skips_ids_owned_by_another_gateway():
     with patch("custom_components.luxor_living.er.async_get", return_value=registry):
         await _async_service_list_entities(call)
     assert "No entities found." in call.hass.services.async_call.await_args.args[2]["message"]
+
+
+@pytest.mark.asyncio
+async def test_list_entities_skips_entities_without_registry_record():
+    call = _call([_entry("a", [_entity("luxor_living_health", "binary_sensor")])])
+    registry = MagicMock()
+    registry.async_get_entity_id.return_value = None
+    with patch("custom_components.luxor_living.er.async_get", return_value=registry):
+        await _async_service_list_entities(call)
+    message = call.hass.services.async_call.await_args.args[2]["message"]
+    assert "luxor_living_health" not in message and "No entities found." in message
