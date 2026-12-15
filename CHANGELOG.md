@@ -9,10 +9,11 @@ documented in this file.
 
 - **One release procedure**: `docs/RELEASE_OPERATIONS.md` now describes the
   process that actually works (release pull request, release candidate tag,
-  stable promotion). The broken `bump-version.yml`, `deploy_release.sh` and
-  `update_readme_release.sh` are removed, `release_automation.sh` only
-  validates, and `release.yml` refuses a tag that is not on `main`. AGENTS.md,
-  the developer guide and the agent instructions point to it.
+  stable promotion). The broken `bump-version.yml`, `deploy_release.sh`,
+  `update_readme_release.sh` and `auto_pr_from_release.yml` (its pull requests
+  never started the checks) are removed, `release_automation.sh` only validates,
+  and `release.yml` refuses a tag that is not on `main`. AGENTS.md, the
+  developer guide and the agent instructions point to it.
 - **`scan_interval` is documented as what it is**: the refresh interval of the
   Home Assistant coordinator. It never read the KNX bus; states arrive as KNX
   telegrams (entities read their status address once when they are added). The
