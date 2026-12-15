@@ -44,7 +44,7 @@ The EntityMapper uses the following priority:
    - If found → Create Sensor platform entity with proper unit and device class
 
 2. **Binary Control**: Check for binary control signals (OnOff, MasterSlave)
-   - If found → Create Binary Sensor or Switch entity
+   - If found → Create a Binary Sensor entity
 
 3. **Skip**: No mappable roles found
 
@@ -63,36 +63,36 @@ Each sensor entity includes:
 - **native_unit_of_measurement**: Automatically set based on role (°C, %, etc.)
 - **device_class**: Set according to Home Assistant standards (temperature,
   humidity, etc.)
-- **unique_id**: Based on KNX address (guaranteed unique)
+- **unique_id**: Derived from the LXP device and the KNX address
 - **device_info**: Organized under source device (Wetterstation, iON4-1, etc.)
 
 ## State Updates
 
 ### Initial State Reading
 
-When a sensor entity is added to Home Assistant:
+When a sensor entity is added to Home Assistant it reads its status address
+once:
 
 ```python
-await self._async_read_state()
-# Calls: await knx_gateway.async_read_group_value(datapoint_address)
-# Updates: self._attr_native_value
+await self._knx_gateway.async_read_group_address(
+    self._datapoint_address, is_initial=True
+)
 ```
 
 ### Real-time Updates
 
-KNX telegram listeners are registered for each sensor:
+After that, values arrive as KNX telegrams. Each sensor registers a listener for
+its address:
 
 ```python
-self._knx_gateway.register_telegram_listener(
-    datapoint_address,
-    self._on_telegram  # Callback when value changes
+self._knx_gateway.register_listener(
+    self._datapoint_address,
+    self._on_telegram,  # called with (group_address, value)
 )
 ```
 
-**Performance:**
-
-- Initial state read: ~30ms per sensor (BAOS cache)
-- Live updates: <1 second (KNX telegram → Home Assistant)
+The integration does not read the bus periodically. See
+[Architecture Overview](ARCHITECTURE_OVERVIEW.md#state-updates).
 
 ## Example: Wetterstation Integration
 
@@ -259,27 +259,16 @@ exportiert.
    tail -f ~/.homeassistant/home-assistant.log | grep luxor_living
    ```
 
-2. **Telegram listener**: Confirm address matches in logs
-
-   ```
-   Registered telegram listener for address: 1/2/3
-   Received telegram for sensor: 22.5
-   ```
+2. **Telegram listener**: With debug logging, confirm that telegrams for the
+   address arrive (`Received telegram for sensor '<name>' from <address>`)
 
 3. **Device address**: Ensure device is responding on KNX network
 
 ## Performance Notes
 
-- **Sensor creation**: ~50ms per sensor entity
-- **Initial state read**: ~30ms per sensor (BAOS cache aggregated)
-- **Live update latency**: <1 second (KNX telegram delivery)
-- **Memory per sensor**: ~5KB per entity
-
-**Scale test results:**
-
-- 10 sensors: <500ms startup
-- 30 sensors: <1.5s startup
-- 100 sensors: <5s startup
+Initial reads are spaced out so a project with many sensors does not overload
+the IP1, so startup time grows with the number of entities. Live updates arrive
+as soon as the telegram does.
 
 ## Testing
 
@@ -288,44 +277,14 @@ All sensor platform functionality is covered by unit tests:
 ```bash
 pytest tests/test_sensor.py -v
 
-# Results: 11/11 tests passing
-# - Entity initialization
-# - KNX state reading
-# - Telegram updates
-# - Error handling
 ```
 
 ## Code Examples
 
-### Reading Sensor State
-
-```python
-from homeassistant.components.sensor import SensorEntity
-
-class LuxorLivingSensor(LuxorLivingEntity, SensorEntity):
-    """Sensor entity with KNX integration."""
-
-    async def async_added_to_hass(self) -> None:
-        # Read initial value from KNX
-        value = await self._knx_gateway.async_read_group_value("1/2/3")
-        self._attr_native_value = value
-        self.async_write_ha_state()
-```
-
-### Registering Telegram Listener
-
-```python
-def _on_telegram(self, value: Any) -> None:
-    """Handle incoming KNX telegram."""
-    self._attr_native_value = value
-    self.async_write_ha_state()
-
-# Register on init
-self._knx_gateway.register_telegram_listener(
-    address="1/2/3",
-    callback=self._on_telegram
-)
-```
+The sensor classes in [`sensor.py`](../custom_components/luxor_living/sensor.py)
+show the pattern: `async_added_to_hass` registers the telegram listener and
+reads the status address once, and `async_will_remove_from_hass` unregisters the
+listener.
 
 ## Related Documentation
 
