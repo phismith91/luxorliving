@@ -30,7 +30,10 @@ _LOGGER = logging.getLogger(__name__)
 
 def redact_url(url: str) -> str:
     """URL without user info, query and fragment, safe to log."""
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+    except ValueError:  # its message repeats the netloc, password included
+        return "<unparsable URL>"
     host = parts.netloc.rsplit("@", 1)[-1]
     return urlunsplit((parts.scheme, host, parts.path, "", ""))
 

@@ -199,8 +199,8 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 # Proceed to gateway configuration
                 return await self.async_step_gateway()
 
-            except FileNotFoundError as err:
-                _LOGGER.error("File not found: %s", err)
+            except OSError as err:
+                _LOGGER.error("Cannot read file: %s", err)
                 errors["base"] = "file_not_found"
             except ValueError as err:
                 _LOGGER.error("Invalid LXP file: %s", err)
@@ -409,7 +409,7 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if lxp_file:
                 try:
                     project_name = await self._validate_lxp_file(lxp_file)
-                except FileNotFoundError:
+                except OSError:
                     errors["base"] = "file_not_found"
                 except ValueError:
                     errors["base"] = "invalid_lxp"

@@ -48,6 +48,11 @@ jobs:
           RAW_TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           TAG="$RAW_TAG"
+          # Later steps expand these outputs inside scripts, so allow no shell syntax
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "❌ Unsupported tag name. Use vX.Y.Z or vX.Y.Z-rc.N."
+            exit 1
+          fi
           VERSION="${TAG#v}"
           # Base version strips any pre-release suffix (e.g. 0.8.0-rc.1 → 0.8.0)
           BASE_VERSION="${VERSION%%-*}"

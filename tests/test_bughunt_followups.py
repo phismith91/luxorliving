@@ -1,16 +1,20 @@
 """Regression tests for the open points of the 2026-12-16 source audit."""
 
 import asyncio
+import os
+import subprocess
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import aiohttp
 import pytest
+import yaml
 from homeassistant.exceptions import Unauthorized
 
 from custom_components.luxor_living.config_flow import LuxorLivingConfigFlow
 from custom_components.luxor_living.diagnostics import async_get_config_entry_diagnostics
 from custom_components.luxor_living.health_view import LuxorLivingHealthView
-from custom_components.luxor_living.push_client import PushClient
+from custom_components.luxor_living.push_client import PushClient, redact_url
 from custom_components.luxor_living.rest_client import AuthenticationError, BAOSRestClient
 
 
@@ -128,3 +132,33 @@ async def test_config_flow_handles_rejected_upload(step):
     flow.hass.async_add_executor_job = AsyncMock(side_effect=ValueError("File does not exist"))
     result = await getattr(flow, step)({"lxp_file": "gone"})
     assert result["errors"]["base"] == "file_not_found"
+
+
+def test_redact_url_hides_unparsable_url():
+    # The full-width slash makes urlsplit raise a ValueError that repeats the netloc
+    assert "secret" not in redact_url("wss://u:secret@host／.invalid/ws")
+
+
+@pytest.mark.parametrize("step", ["async_step_user", "async_step_reconfigure"])
+async def test_config_flow_handles_unreadable_file(step):
+    flow = LuxorLivingConfigFlow()
+    flow.hass = MagicMock()
+    flow.hass.async_add_executor_job = AsyncMock(return_value="/tmp/x.lxp")
+    with patch.object(flow, "_validate_lxp_file", side_effect=PermissionError):
+        result = await getattr(flow, step)({"lxp_file": "upload"})
+    assert result["errors"]["base"] == "file_not_found"
+
+
+@pytest.mark.parametrize(
+    ("tag", "ok"),
+    [("v1.3.0", True), ("v1.3.0-rc.1", True), ("v1.3.0-$(id)", False), ('v1.3.0";id;"', False)],
+)
+def test_release_rejects_tags_with_shell_syntax(tmp_path, tag, ok):
+    workflow = yaml.safe_load(Path(".github/workflows/release.yml").read_text())
+    steps = workflow["jobs"]["release"]["steps"]
+    script = next(step["run"] for step in steps if step.get("id") == "meta")
+    output = tmp_path / "out"
+    env = {"RAW_TAG": tag, "GITHUB_OUTPUT": str(output), "PATH": os.environ["PATH"]}
+    result = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True)
+    assert (result.returncode == 0) is ok
+    assert output.exists() is ok
