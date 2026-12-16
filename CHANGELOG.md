@@ -5,6 +5,16 @@ documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Switching channels can be a `switch` instead of a `light` (#254)**: a new
+  `actuators:` section in `luxor_living_overrides.yaml` declares a channel as
+  `switch` (device class `outlet` or `switch`), matched by `address` or by
+  device and `channel`. Dimmers are not affected, and nothing changes without
+  the section. A switched channel gets a new entity ID, so point dashboards and
+  automations at it. The old `light` entry is removed from the entity registry
+  at the next start. Diagnostics count the `actuators` entries.
+
 ### Changed
 
 - **Heating actuator range follows the LXP (#282)**: the set-point range of an

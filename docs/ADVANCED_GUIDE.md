@@ -159,6 +159,38 @@ cp docs/luxor_living_overrides.example.yaml /config/luxor_living_overrides.yaml
 See [`luxor_living_overrides.example.yaml`](luxor_living_overrides.example.yaml)
 for all supported keys.
 
+### Channels as switch instead of light
+
+Every switching actuator channel becomes a `light` entity, because the LXP file
+only says "on/off". If a channel drives a socket, a pump or a similar load, you
+can make it a `switch` with an `actuators:` section:
+
+```yaml
+actuators:
+  - device_name: "Test Device" # or device_id
+    channel: 1
+    platform: switch
+    device_class: outlet # outlet or switch
+    name: "Utility Socket" # optional
+    icon: "mdi:power-socket" # optional
+  - address: "1/2/3" # alternative: match by the control group address
+    platform: switch
+```
+
+- `platform` is `switch` or `light`. Dimmer channels, covers and climate are not
+  affected, and an unknown platform is logged and ignored.
+- An entry matches by `address` (the on/off group address), or by `device_id` or
+  `device_name` together with `channel`. The first matching entry wins.
+- Entries that match nothing are logged as warnings. Reload the integration
+  after you change the file.
+- Without this section nothing changes. Older versions ignore it.
+
+> **When you change a channel:** it gets a new entity ID (`switch.…` instead of
+> `light.…`). Point dashboards, automations and scripts at the new entity,
+> because `light.turn_off` no longer reaches it. The old `light` entry is
+> removed from the entity registry at the next start. Removing the entry from
+> the file later turns the channel back into a light.
+
 ---
 
 ## Sensor Platform

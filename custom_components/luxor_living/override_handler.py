@@ -53,6 +53,127 @@ class OverrideHandler:
                 Expected format: {"sensors": [...]}
         """
         self._overrides = overrides
+        self._actuator_entries: list[dict[str, Any]] | None = None
+        self._matched_actuator_entries: set[int] = set()
+
+    ACTUATOR_PLATFORMS = ("switch", "light")
+    ACTUATOR_DEVICE_CLASSES = ("outlet", "switch")
+
+    def _validated_actuator_entries(self) -> list[dict[str, Any]]:
+        """Validate the `actuators:` section once; warn once per bad entry."""
+        if self._actuator_entries is not None:
+            return self._actuator_entries
+        entries: list[dict[str, Any]] = []
+        raw = self._overrides.get("actuators")
+        if raw is not None and not isinstance(raw, list):
+            _LOGGER.warning("Override section 'actuators' must be a list, ignoring it")
+            raw = []
+        for index, ov in enumerate(raw or []):
+            entry = self._validate_actuator_entry(index, ov)
+            if entry is not None:
+                entries.append(entry)
+        self._actuator_entries = entries
+        return entries
+
+    def _validate_actuator_entry(self, index: int, ov: Any) -> dict[str, Any] | None:
+        """Return a normalised actuator entry or None (with a warning) if unusable."""
+        if not isinstance(ov, dict):
+            _LOGGER.warning("Override 'actuators' entry %d is not a mapping, ignoring it", index)
+            return None
+        platform = ov.get("platform")
+        if platform not in self.ACTUATOR_PLATFORMS:
+            _LOGGER.warning(
+                "Override 'actuators' entry %d: unsupported platform %r (use %s), ignoring it",
+                index,
+                platform,
+                " or ".join(self.ACTUATOR_PLATFORMS),
+            )
+            return None
+        address = None
+        if ov.get("address") is not None:
+            address = self._checked_address(ov["address"])
+            if address is None:
+                _LOGGER.warning(
+                    "Override 'actuators' entry %d: invalid address %r "
+                    "(use M/L/G with M 0-31, L 0-7, G 0-255, or 0-65535), ignoring it",
+                    index,
+                    ov["address"],
+                )
+                return None
+        has_device = (ov.get("device_id") or ov.get("device_name")) and ov.get(
+            "channel"
+        ) is not None
+        if address is None and not has_device:
+            _LOGGER.warning(
+                "Override 'actuators' entry %d needs an address, or device_id/device_name "
+                "plus channel, ignoring it",
+                index,
+            )
+            return None
+        device_class = ov.get("device_class") if platform == "switch" else None
+        if device_class is not None and device_class not in self.ACTUATOR_DEVICE_CLASSES:
+            _LOGGER.warning(
+                "Override 'actuators' entry %d: unsupported device_class %r, ignoring the class",
+                index,
+                device_class,
+            )
+            device_class = None
+        return {
+            "index": index,
+            "address": address,
+            "device_id": ov.get("device_id"),
+            "device_name": ov.get("device_name"),
+            "channel": None if ov.get("channel") is None else str(ov["channel"]),
+            "platform": platform,
+            "device_class": device_class,
+            "name": ov.get("name"),
+            "icon": ov.get("icon"),
+        }
+
+    @classmethod
+    def _checked_address(cls, addr: Any) -> int | None:
+        """Like `_normalize_address`, but reject out-of-range parts instead of wrapping."""
+        value = cls._normalize_address(addr)
+        if value is None or not 0 <= value <= 0xFFFF:
+            return None
+        if "/" in str(addr):
+            main, middle, sub = (int(p) for p in str(addr).split("/"))
+            if not (0 <= main <= 31 and 0 <= middle <= 7 and 0 <= sub <= 255):
+                return None
+        return value
+
+    def get_actuator_override(
+        self,
+        device_id: str,
+        device_name: str,
+        channel: int | str | None,
+        control_address: int | None,
+    ) -> dict[str, Any] | None:
+        """Return the first valid `actuators:` entry that matches this channel."""
+        for entry in self._validated_actuator_entries():
+            if entry["address"] is not None:
+                matched = entry["address"] == control_address
+            else:
+                same_device = entry["device_id"] == device_id or entry["device_name"] == device_name
+                matched = same_device and entry["channel"] == str(channel)
+            if matched:
+                self._matched_actuator_entries.add(entry["index"])
+                return {k: entry[k] for k in ("platform", "device_class", "name", "icon")}
+        return None
+
+    def log_unmatched_actuator_overrides(self) -> None:
+        """Warn about valid `actuators:` entries that matched no channel."""
+        for entry in self._validated_actuator_entries():
+            if entry["index"] not in self._matched_actuator_entries:
+                _LOGGER.warning(
+                    "Override 'actuators' entry %d matched no actuator channel "
+                    "(address=%s, device_id=%s, device_name=%s, channel=%s)",
+                    entry["index"],
+                    entry["address"],
+                    entry["device_id"],
+                    entry["device_name"],
+                    entry["channel"],
+                )
 
     def apply_overrides(self, entities: list[MappedEntity]) -> None:
         """Apply sensor overrides from configuration.
