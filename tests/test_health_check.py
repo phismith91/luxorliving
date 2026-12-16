@@ -200,6 +200,19 @@ class TestLuxorLivingHealthView:
         assert data["status"] == "healthy"
 
     @pytest.mark.asyncio
+    async def test_ignored_discovery_is_not_listed(self, health_view, mock_hass):
+        """An ignored zeroconf discovery is an entry too, but not a gateway."""
+        entries = mock_hass.config_entries.async_entries.return_value
+        ignored = MagicMock(entry_id="ignored", source="ignore", disabled_by=None)
+        ignored.runtime_data = None
+        mock_hass.config_entries.async_entries.side_effect = lambda domain, include_ignore=True: (
+            entries + [ignored] if include_ignore else entries
+        )
+        data = json.loads((await health_view.get(MagicMock())).body)
+        assert list(data["entries"]) == ["entry_1"]
+        assert data["status"] == "healthy"
+
+    @pytest.mark.asyncio
     async def test_entry_without_runtime_data_is_unhealthy(self, health_view, mock_hass):
         """An entry still retrying its setup is not connected."""
         entry = mock_hass.config_entries.async_entries.return_value[0]

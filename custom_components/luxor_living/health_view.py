@@ -67,7 +67,7 @@ class LuxorLivingHealthView(HomeAssistantView):
             }
 
             # Check each config entry
-            for entry in self.hass.config_entries.async_entries(DOMAIN):
+            for entry in self.hass.config_entries.async_entries(DOMAIN, include_ignore=False):
                 if entry.disabled_by:
                     continue
 
