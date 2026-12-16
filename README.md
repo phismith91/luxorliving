@@ -78,7 +78,7 @@ Tested with real hardware:
 
 | Device                                     | Function                        | Home Assistant platform                                             |
 | ------------------------------------------ | ------------------------------- | ------------------------------------------------------------------- |
-| S 4 / S 8 / S 16                           | Switching actuator              | `light`                                                             |
+| S 4 / S 8 / S 16                           | Switching actuator              | `light` (or `switch` through an override)                           |
 | D 2 / D 4                                  | Dimming actuator                | `light` (with brightness)                                           |
 | J 4 / J 8                                  | Blind / shutter actuator        | `cover` (position and tilt)                                         |
 | H 6                                        | Heating actuator                | `climate` (setpoint and valve)                                      |

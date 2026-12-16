@@ -34,3 +34,12 @@ sensors:
     device_id: "wetterstation_1"
     role: Brightness
     address: "5/0/5"
+
+# Switching channels that drive a socket or pump: make them a switch, not a light.
+# Match by 'address' (on/off group address) or by device_id/device_name + channel.
+actuators:
+  - device_name: "Test Device"
+    channel: 1
+    platform: switch
+    device_class: outlet # outlet or switch
+    name: "Utility Socket"

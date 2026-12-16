@@ -113,7 +113,7 @@ Developer tools → Actions:
 
 | Device                                     | Home Assistant entities                                             |
 | ------------------------------------------ | ------------------------------------------------------------------- |
-| S 4 / S 8 / S 16 switching actuator        | `light`                                                             |
+| S 4 / S 8 / S 16 switching actuator        | `light` (or `switch`, see the advanced guide)                       |
 | D 2 / D 4 dimming actuator                 | `light` with brightness                                             |
 | J 4 / J 8 blind actuator                   | `cover` with position and tilt                                      |
 | H 6 heating actuator                       | `climate` with setpoint and valve                                   |

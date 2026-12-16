@@ -404,3 +404,21 @@ async def test_diagnostics_without_project(mock_config_entry, mock_hass_data):
     # Devices section should not be present or be minimal
     if "devices" in diag:
         assert diag["devices"]["total"] == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("section", "expected"),
+    [([{"address": 1}, {"address": 2}], 2), (None, 0), ({"a": 1}, 0), ("x", 0)],
+)
+async def test_diagnostics_overrides_counts_actuators(
+    mock_config_entry, mock_hass_data, section, expected
+):
+    """The overrides summary counts `actuators:` entries; a non-list counts as 0 (#254)."""
+    overrides = {} if section is None else {"actuators": section}
+    hass = MagicMock(spec=HomeAssistant)
+    hass.data = {DOMAIN: {mock_config_entry.entry_id: {**mock_hass_data, "overrides": overrides}}}
+
+    diag = await async_get_config_entry_diagnostics(hass, mock_config_entry)
+
+    assert diag["overrides"]["actuators"] == expected

@@ -44,6 +44,7 @@ _LOGGER = logging.getLogger(__name__)
 # Only include implemented platforms
 PLATFORMS: list[Platform] = [
     Platform.LIGHT,
+    Platform.SWITCH,
     Platform.BINARY_SENSOR,
     Platform.SENSOR,
     Platform.CLIMATE,
@@ -73,6 +74,32 @@ async def _async_service_reload(call: ServiceCall) -> None:
     """Reload one entry (``entry_id``) or all loaded entries."""
     for entry in _service_entries(call.hass, call):
         await call.hass.config_entries.async_reload(entry.entry_id)
+
+
+async def _async_remove_stale_light_switch_entries(
+    hass: HomeAssistant, entry: ConfigEntry, mapper: EntityMapper
+) -> int:
+    """Remove the registry entry of the other domain when a channel changed light <-> switch.
+
+    The unique_id of a channel is the same for light and switch (#254), so an override
+    added or removed later would leave an "unavailable" ghost entity behind.
+    """
+    registry = er.async_get(hass)
+    removed = 0
+    for platform, other in ((Platform.SWITCH, "light"), (Platform.LIGHT, "switch")):
+        for mapped in mapper.get_entities_by_platform(platform):
+            entity_id = registry.async_get_entity_id(other, DOMAIN, mapped.unique_id)
+            record = registry.async_get(entity_id) if entity_id else None
+            if record and record.config_entry_id == entry.entry_id:
+                registry.async_remove(entity_id)
+                removed += 1
+                _LOGGER.info(
+                    "Removed stale %s entity %s (channel is now a %s)",
+                    other,
+                    entity_id,
+                    platform.value,
+                )
+    return removed
 
 
 async def _async_service_list_entities(call: ServiceCall) -> None:
@@ -322,6 +349,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Store coordinator in integration state (type-safe)
     state = entry.runtime_data
     state.coordinator = coordinator
+
+    if mapper:
+        await _async_remove_stale_light_switch_entries(hass, entry, mapper)
 
     # Forward setup to platforms
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
