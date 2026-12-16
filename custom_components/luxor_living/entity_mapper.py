@@ -113,10 +113,16 @@ class EntityMapper:
         later entities get a channel suffix. Cross-platform duplicates are
         HA-legal and left untouched for the same reason.
         """
+
+        # light and switch share one namespace: a channel can switch between them via the
+        # `actuators:` override and keeps its unique_id, so they must never collide (#254).
+        def _namespace(platform: Platform) -> Platform:
+            return Platform.LIGHT if platform == Platform.SWITCH else platform
+
         seen: set[tuple[Platform, str]] = set()
         collisions = 0
         for entity in self.entities:
-            key = (entity.platform, entity.unique_id)
+            key = (_namespace(entity.platform), entity.unique_id)
             if key not in seen:
                 seen.add(key)
                 continue
@@ -124,7 +130,7 @@ class EntityMapper:
             channel = entity.attributes.get("channel")
             candidate = f"{base}_ch{channel}" if channel is not None else f"{base}_2"
             counter = 2
-            while (entity.platform, candidate) in seen:
+            while (_namespace(entity.platform), candidate) in seen:
                 counter += 1
                 candidate = f"{base}_{counter}"
             # Expected for multi-channel devices (e.g. climate controllers expose
@@ -138,7 +144,7 @@ class EntityMapper:
                 candidate,
             )
             entity.unique_id = candidate
-            seen.add((entity.platform, candidate))
+            seen.add((_namespace(entity.platform), candidate))
             collisions += 1
 
         if collisions:
