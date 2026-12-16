@@ -182,7 +182,7 @@ Internal endpoints exposed by the integration on the HA HTTP server:
 
 | Method | Path                       | Description                                                                                                                                                |
 | ------ | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`  | `/api/luxor_living/health` | Health check: per gateway `connected`, `simulation_mode` and entity counts, plus cache and circuit breaker statistics. Needs a Home Assistant access token |
+| `GET`  | `/api/luxor_living/health` | Health check: per gateway `connected`, `simulation_mode` and entity counts, plus cache and circuit breaker statistics. Needs the access token of an administrator |
 | `POST` | `/api/luxor_living/push`   | Receive external KNX state update. Authenticated by `push_auth_method`, not by a Home Assistant token                                                      |
 
 ---

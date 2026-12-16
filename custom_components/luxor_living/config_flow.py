@@ -179,7 +179,7 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
                 _LOGGER.info("Resolved file path: %s", lxp_file)
 
-            except (OSError, PermissionError) as err:
+            except (OSError, ValueError) as err:  # ValueError: unknown upload id
                 _LOGGER.error("Failed to save uploaded file: %s", err)
                 errors["base"] = "file_not_found"
                 return self.async_show_form(
@@ -199,8 +199,8 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 # Proceed to gateway configuration
                 return await self.async_step_gateway()
 
-            except FileNotFoundError as err:
-                _LOGGER.error("File not found: %s", err)
+            except OSError as err:
+                _LOGGER.error("Cannot read file: %s", err)
                 errors["base"] = "file_not_found"
             except ValueError as err:
                 _LOGGER.error("Invalid LXP file: %s", err)
@@ -231,9 +231,9 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             user_input[CONF_USERNAME],
                             user_input[CONF_PASSWORD],
                         )
-                    except AuthenticationError as err:
-                        _LOGGER.error("Authentication failed: %s", err)
-                        errors["base"] = "invalid_auth"
+                    except (ConnectionError, TimeoutError) as err:
+                        _LOGGER.error("Connection error: %s", err)
+                        errors["base"] = "cannot_connect"
                         return self.async_show_form(
                             step_id="gateway",
                             data_schema=STEP_GATEWAY_DATA_SCHEMA,
@@ -242,9 +242,9 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                                 "project_name": self._project_name or "Unknown",
                             },
                         )
-                    except (ConnectionError, TimeoutError) as err:
-                        _LOGGER.error("Connection error: %s", err)
-                        errors["base"] = "cannot_connect"
+                    except AuthenticationError as err:
+                        _LOGGER.error("Authentication failed: %s", err)
+                        errors["base"] = "invalid_auth"
                         return self.async_show_form(
                             step_id="gateway",
                             data_schema=STEP_GATEWAY_DATA_SCHEMA,
@@ -362,6 +362,8 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 await self._validate_credentials(
                     host, user_input[CONF_USERNAME], user_input[CONF_PASSWORD]
                 )
+            except (ConnectionError, TimeoutError):
+                errors["base"] = "cannot_connect"
             except Exception:
                 errors["base"] = "invalid_auth"
             else:
@@ -396,26 +398,27 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             lxp_file_id = user_input[CONF_LXP_FILE]
+            lxp_file = None
             try:
                 lxp_file = await self.hass.async_add_executor_job(
                     save_uploaded_lxp_file, self.hass, lxp_file_id
                 )
-                project_name = await self._validate_lxp_file(lxp_file)
-            except (OSError, PermissionError):
+            except (OSError, ValueError):  # ValueError: unknown upload id
                 errors["base"] = "file_not_found"
-            except FileNotFoundError:
-                errors["base"] = "file_not_found"
-            except ValueError:
-                errors["base"] = "invalid_lxp"
-            else:
-                reconfigure_entry = self._get_reconfigure_entry()
-                return self.async_update_and_abort(
-                    reconfigure_entry,
-                    data_updates={
-                        CONF_LXP_FILE: lxp_file,
-                    },
-                    title=f"LUXORliving ({project_name})",
-                )
+
+            if lxp_file:
+                try:
+                    project_name = await self._validate_lxp_file(lxp_file)
+                except OSError:
+                    errors["base"] = "file_not_found"
+                except ValueError:
+                    errors["base"] = "invalid_lxp"
+                else:
+                    return self.async_update_and_abort(
+                        self._get_reconfigure_entry(),
+                        data_updates={CONF_LXP_FILE: lxp_file},
+                        title=f"LUXORliving ({project_name})",
+                    )
 
         return self.async_show_form(
             step_id="reconfigure",

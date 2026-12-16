@@ -48,6 +48,7 @@ async def test_gateway_unreachable_raises_config_entry_not_ready():
 
     gateway = MagicMock()
     gateway.async_setup = AsyncMock(return_value=False)
+    gateway.async_disconnect = AsyncMock()
 
     with (
         patch("custom_components.luxor_living.Path") as mock_path,
@@ -64,6 +65,9 @@ async def test_gateway_unreachable_raises_config_entry_not_ready():
         with pytest.raises(ConfigEntryNotReady):
             await async_setup_entry(hass, entry)
 
+    # Each retry builds a new gateway, so the failed one has to release its session
+    gateway.async_disconnect.assert_awaited_once()
+
 
 @pytest.mark.asyncio
 async def test_discovered_sensor_is_saved_as_changed_data():
@@ -75,6 +79,7 @@ async def test_discovered_sensor_is_saved_as_changed_data():
 
     gateway = MagicMock()
     gateway.async_setup = AsyncMock(return_value=False)
+    gateway.async_disconnect = AsyncMock()
 
     with (
         patch("custom_components.luxor_living.Path") as mock_path,

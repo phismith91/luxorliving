@@ -250,7 +250,7 @@ IDs are independent.
 
 ## Advanced Troubleshooting
 
-**Check the health endpoint:**
+**Check the health endpoint** (administrator token):
 
 ```bash
 curl -H "Authorization: Bearer <long-lived access token>" \
