@@ -344,6 +344,7 @@ class TestRealLXPBenchmark:
 
             # ensure .attributes, .datapoints, .parameters exist
             p.attributes = me.attributes
+            p.cooling_capable = me.cooling_capable
             p.datapoints = me.datapoints
             p.parameters = me.parameters
             p.entity_type = me.entity_type

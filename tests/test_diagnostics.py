@@ -186,7 +186,6 @@ async def test_diagnostics_knx_gateway_info(mock_config_entry, mock_hass_data):
     assert diag["knx_gateway"]["tunneling_enabled"] is False
     assert diag["knx_gateway"]["simulation_mode"] is False
     assert diag["knx_gateway"]["host"] == "192.168.1.100"
-    assert diag["knx_gateway"]["datapoint_count"] == 2
 
 
 @pytest.mark.asyncio
@@ -335,7 +334,6 @@ async def test_diagnostics_gateway_exception(mock_config_entry, mock_hass_data):
     # Should work with normal data
     assert "knx_gateway" in diag
     assert diag["knx_gateway"]["connected"] is True
-    assert diag["knx_gateway"]["datapoint_count"] == 2
 
 
 @pytest.mark.asyncio

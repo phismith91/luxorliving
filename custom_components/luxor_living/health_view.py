@@ -8,6 +8,7 @@ import logging
 from pathlib import Path
 
 from homeassistant.components.http import HomeAssistantView
+from homeassistant.components.http.decorators import require_admin
 from homeassistant.core import HomeAssistant
 
 from .circuit_breaker import get_knx_circuit_breaker, get_rest_api_circuit_breaker
@@ -45,6 +46,7 @@ class LuxorLivingHealthView(HomeAssistantView):
         """Initialize the health check view."""
         self.hass = hass
 
+    @require_admin
     async def get(self, request):
         """Handle GET request to health endpoint."""
         try:

@@ -41,6 +41,10 @@ class AuthenticationError(Exception):
     pass
 
 
+class LoginUnreachableError(AuthenticationError, ConnectionError):
+    """Login failed because the gateway could not be reached."""
+
+
 class TunnelingError(Exception):
     """Raised when tunneling activation fails."""
 
@@ -176,7 +180,7 @@ class BAOSRestClient:
                 return self.session_token
 
         except aiohttp.ClientError as e:
-            raise AuthenticationError(f"Network error during login: {e}")
+            raise LoginUnreachableError(f"Network error during login: {e}")
 
     async def logout(self):
         """

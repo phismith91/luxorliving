@@ -20,11 +20,19 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from urllib.parse import urlsplit, urlunsplit
 
 from aiohttp import ClientSession, ClientWebSocketResponse
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def redact_url(url: str) -> str:
+    """URL without user info, query and fragment, safe to log."""
+    parts = urlsplit(url)
+    host = parts.netloc.rsplit("@", 1)[-1]
+    return urlunsplit((parts.scheme, host, parts.path, "", ""))
 
 
 class PushClient:
@@ -77,16 +85,22 @@ class PushClient:
                 if self._ws_token:
                     headers["Authorization"] = f"Bearer {self._ws_token}"
 
-                _LOGGER.info("Connecting to push websocket: %s", self._ws_url)
+                _LOGGER.info("Connecting to push websocket: %s", redact_url(self._ws_url))
                 async with self._session.ws_connect(self._ws_url, headers=headers) as ws:
-                    _LOGGER.info("Connected to push websocket: %s", self._ws_url)
+                    _LOGGER.info("Connected to push websocket: %s", redact_url(self._ws_url))
                     backoff = 1.0
                     await self._listen(ws)
+                # A clean close must not turn into a busy reconnect loop
+                if not self._stopped:
+                    await asyncio.sleep(backoff)
             except asyncio.CancelledError:
                 raise
             except Exception as err:
                 _LOGGER.warning(
-                    "Push websocket connection error: %s - retrying in %.1fs", err, backoff
+                    # Type only: aiohttp messages repeat the URL with its credentials
+                    "Push websocket connection error: %s - retrying in %.1fs",
+                    type(err).__name__,
+                    backoff,
                 )
                 await asyncio.sleep(backoff)
                 backoff = min(backoff * 2, 60.0)

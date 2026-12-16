@@ -307,6 +307,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # Home Assistant retries setup automatically (e.g. after a brief outage)
         # instead of leaving the integration permanently failed.
         if not simulation_mode:
+            # The retry builds a new gateway; release this one's session first
+            await knx_gateway.async_disconnect()
             raise ConfigEntryNotReady(f"Unable to connect to KNX gateway at {host}")
 
     # Note: Datapoint mapping is now loaded in knx_gateway.async_setup()
@@ -321,12 +323,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     push_ws_token = entry.options.get("push_ws_token", entry.data.get("push_ws_token"))
     if push_ws_url:
         try:
-            from .push_client import PushClient
+            from .push_client import PushClient, redact_url
 
             push_client = PushClient(hass, entry.entry_id, push_ws_url, push_ws_token)
             push_client.start()
             state.push_client = push_client
-            _LOGGER.info("Started push client for entry %s -> %s", entry.entry_id, push_ws_url)
+            _LOGGER.info(
+                "Started push client for entry %s -> %s", entry.entry_id, redact_url(push_ws_url)
+            )
         except Exception as err:
             _LOGGER.exception("Failed to start push client: %s", err)
 

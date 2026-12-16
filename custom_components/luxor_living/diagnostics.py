@@ -19,7 +19,8 @@ from .const import (
 )
 
 _REDACTED = "**REDACTED**"
-_SENSITIVE_OPTION_KEYS = {CONF_PUSH_TOKEN, CONF_PUSH_WS_TOKEN}
+# push_ws_url: a forwarder URL may carry user info or a token
+_SENSITIVE_OPTION_KEYS = {CONF_PUSH_TOKEN, CONF_PUSH_WS_TOKEN, "push_ws_url"}
 
 
 def _redact_options(options: Mapping[str, Any]) -> dict[str, Any]:
@@ -110,11 +111,6 @@ async def async_get_config_entry_diagnostics(
                 traffic = stats_getter()
                 if isinstance(traffic, dict):
                     diagnostics["knx_gateway"]["traffic"] = traffic
-
-            # Datapoint mapping info (anonymized)
-            if hasattr(knx_gateway, "_datapoint_mapping"):
-                mapping = knx_gateway._datapoint_mapping
-                diagnostics["knx_gateway"]["datapoint_count"] = len(mapping) if mapping else 0
         except Exception as err:
             diagnostics["knx_gateway"] = {"error": str(err)}
 

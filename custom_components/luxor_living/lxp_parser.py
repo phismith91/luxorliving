@@ -8,19 +8,7 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
-try:
-    from defusedxml import ElementTree as ET
-except ImportError:
-    # Fallback to standard library with warning
-    import warnings
-    import xml.etree.ElementTree as ET
-
-    warnings.warn(
-        "defusedxml not available, using xml.etree.ElementTree. "
-        "This may be vulnerable to XML attacks. Install defusedxml for production use.",
-        UserWarning,
-        stacklevel=2,
-    )
+from defusedxml import ElementTree as ET
 
 _LOGGER = logging.getLogger(__name__)
 

@@ -12,6 +12,16 @@ documented in this file.
 - All auto-discovered sensors are saved, not only the first.
 - Uploading a file that is not XML, or names an unknown encoding, shows "invalid LXP file" instead of an unknown error.
 - The push endpoint answers with a client error, not 500, to non-ASCII credentials and malformed request bodies.
+- An unreachable gateway shows "cannot connect" during setup and re-authentication, not "invalid credentials".
+- A rejected file upload shows an error instead of crashing the config flow.
+- A failed setup attempt releases the gateway session before Home Assistant retries.
+- The push client waits before reconnecting after the server closed the connection.
+
+### Security
+
+- The health endpoint needs an administrator.
+- Diagnostics and logs no longer contain credentials from `push_ws_url`.
+- XML is always parsed with `defusedxml`; the unsafe fallback is gone.
 
 ## [1.3.0] - 2026-12-16
 

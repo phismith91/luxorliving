@@ -43,8 +43,11 @@ jobs:
 
       - name: Resolve tag and version
         id: meta
+        env:
+          # Never expand a tag name inside the script: git allows $( ) in it
+          RAW_TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
-          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          TAG="$RAW_TAG"
           VERSION="${TAG#v}"
           # Base version strips any pre-release suffix (e.g. 0.8.0-rc.1 → 0.8.0)
           BASE_VERSION="${VERSION%%-*}"

@@ -60,7 +60,7 @@ jobs:
           GITHUB_TOKEN:
 
       - name: Run ShellCheck (blocking)
-        uses: ludeeus/action-shellcheck@2.0.0
+        uses: ludeeus/action-shellcheck@00cae500b08a931fb5698e11e79bfbd38e612a38 # 2.0.0
         with:
           scandir: "./scripts"
         # Pinned action; ShellCheck failures are now blocking to enforce script quality
