@@ -104,19 +104,19 @@
     "binary_sensor:binary_sensor|Ch1|LUXORliving B6 Test|{\"OnOff\": 4096, \"status@OnOff\": 4097}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"
   ],
   "18498-0": [
-    "climate:climate|Ch1|LUXORliving E1 Test|{\"Fu\\u00dfbodenisttemperatur\": 4096, \"Istwert\": 4097, \"Sollwert\": 4098, \"StatusSollwert\": 4099, \"Stellgr\\u00f6sse\": 4100, \"WindowContact\": 4101}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
+    "climate:climate|Ch1|LUXORliving E1 Test|{\"Fu\\u00dfbodenisttemperatur\": 4096, \"Istwert\": 4097, \"Sollwert\": 4098, \"StatusSollwert\": 4099, \"Stellgr\\u00f6sse\": 4100, \"WindowContact\": 4101}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"setpoint_limits_verified\": true, \"use_case\": 0}"
   ],
   "18502-0": [
-    "climate:climate|Ch1|LUXORliving H6 Test|{\"Istwert\": 4096, \"Sollwert\": 4097, \"StatusSollwert\": 4098, \"Stellgr\\u00f6sse\": 4099, \"UmschaltenHeitzenK\\u00fchlen\": 4100, \"WindowContact\": 4101}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
+    "climate:climate|Ch1|LUXORliving H6 Test|{\"Istwert\": 4096, \"Sollwert\": 4097, \"StatusSollwert\": 4098, \"Stellgr\\u00f6sse\": 4099, \"UmschaltenHeitzenK\\u00fchlen\": 4100, \"WindowContact\": 4101}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"setpoint_limits_verified\": true, \"use_case\": 0}"
   ],
   "18502-1": [
-    "climate:climate|Ch1|LUXORliving H6 Test|{\"Istwert\": 4096, \"Sollwert\": 4097, \"StatusSollwert\": 4098, \"Stellgr\\u00f6sse\": 4099, \"UmschaltenHeitzenK\\u00fchlen\": 4100, \"WindowContact\": 4101, \"group@{4d5f0297-71b7-4a52-a8e2-ef03f2f76fbc}/Istwert\": 4102}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
+    "climate:climate|Ch1|LUXORliving H6 Test|{\"Istwert\": 4096, \"Sollwert\": 4097, \"StatusSollwert\": 4098, \"Stellgr\\u00f6sse\": 4099, \"UmschaltenHeitzenK\\u00fchlen\": 4100, \"WindowContact\": 4101, \"group@{4d5f0297-71b7-4a52-a8e2-ef03f2f76fbc}/Istwert\": 4102}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"setpoint_limits_verified\": true, \"use_case\": 0}"
   ],
   "18502-2": [
-    "climate:climate|Ch1|LUXORliving H6 Test|{\"Istwert\": 4096, \"Sollwert\": 4097, \"StatusSollwert\": 4098, \"Stellgr\\u00f6sse\": 4099, \"UmschaltenHeitzenK\\u00fchlen\": 4100, \"WindowContact\": 4101, \"group@{8c76ad22-0000-4a80-924c-fd1473a15b2a}/Istwert\": 4102}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
+    "climate:climate|Ch1|LUXORliving H6 Test|{\"Istwert\": 4096, \"Sollwert\": 4097, \"StatusSollwert\": 4098, \"Stellgr\\u00f6sse\": 4099, \"UmschaltenHeitzenK\\u00fchlen\": 4100, \"WindowContact\": 4101, \"group@{8c76ad22-0000-4a80-924c-fd1473a15b2a}/Istwert\": 4102}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"setpoint_limits_verified\": true, \"use_case\": 0}"
   ],
   "18502-3": [
-    "climate:climate|Ch1|LUXORliving H6 Test|{\"Istwert\": 4096, \"Sollwert\": 4097, \"StatusSollwert\": 4098, \"Stellgr\\u00f6sse\": 4099, \"UmschaltenHeitzenK\\u00fchlen\": 4100, \"WindowContact\": 4101, \"group@{d58ae196-330b-4c6d-806e-445410d2c835}/Istwert\": 4102}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"use_case\": 0}"
+    "climate:climate|Ch1|LUXORliving H6 Test|{\"Istwert\": 4096, \"Sollwert\": 4097, \"StatusSollwert\": 4098, \"Stellgr\\u00f6sse\": 4099, \"UmschaltenHeitzenK\\u00fchlen\": 4100, \"WindowContact\": 4101, \"group@{d58ae196-330b-4c6d-806e-445410d2c835}/Istwert\": 4102}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"off_icon\": \"Default_OFF\", \"on_icon\": \"Default_ON\", \"serial_number\": \"SN0\", \"setpoint_limits_verified\": true, \"use_case\": 0}"
   ],
   "18512-0": [
     "binary_sensor:motion|Ch1|LUXORliving BI180 Test|{\"Dimmen%\": 4096, \"MasterSlave\": 4097, \"OnOff\": 4098, \"SchaltenOnOff\": 4099, \"status@OnOff\": 4100}|{\"channel\": 1, \"knx_address\": \"1.1.1\", \"sensor_type\": 0, \"serial_number\": \"SN0\"}"

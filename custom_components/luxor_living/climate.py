@@ -25,6 +25,46 @@ _LOGGER = logging.getLogger(__name__)
 
 PARALLEL_UPDATES = 1
 
+DEFAULT_MIN_TEMP = 5.0
+DEFAULT_MAX_TEMP = 35.0
+
+# The LXP exports `minSollwert` / `maxSollwert` as the code of the ETS parameter, not as
+# degrees. Same tables for H6, H6 24V, E1 and E1 S RF. Min code 0..15 = 5..20 degrees C.
+_MAX_SETPOINT_BY_CODE = {
+    3: 20.0,
+    4: 21.0,
+    5: 22.0,
+    6: 23.0,
+    7: 24.0,
+    8: 25.0,
+    10: 27.0,
+    13: 30.0,
+    15: 32.0,
+}
+
+
+def _code(parameters: Any, name: str) -> int | None:
+    try:
+        return int(parameters[name])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def setpoint_limits(parameters: Any) -> tuple[float, float]:
+    """Return (min, max) setpoint of a heating channel from its LXP parameters.
+
+    A missing, unknown or contradicting value falls back to the Home Assistant default
+    range, so a device we do not know never gets a narrower range than before.
+    """
+    if not isinstance(parameters, dict):
+        return DEFAULT_MIN_TEMP, DEFAULT_MAX_TEMP
+    min_code = _code(parameters, "minSollwert")
+    lo = 5.0 + min_code if min_code is not None and 0 <= min_code <= 15 else DEFAULT_MIN_TEMP
+    hi = _MAX_SETPOINT_BY_CODE.get(_code(parameters, "maxSollwert"), DEFAULT_MAX_TEMP)
+    if lo >= hi:
+        return DEFAULT_MIN_TEMP, DEFAULT_MAX_TEMP
+    return lo, hi
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -101,8 +141,8 @@ class LuxorClimate(ClimateEntity):
         | ClimateEntityFeature.TURN_ON
     )
     _attr_target_temperature_step = 0.5
-    _attr_min_temp = 5.0
-    _attr_max_temp = 35.0
+    _attr_min_temp = DEFAULT_MIN_TEMP
+    _attr_max_temp = DEFAULT_MAX_TEMP
 
     def __init__(
         self,
@@ -120,6 +160,9 @@ class LuxorClimate(ClimateEntity):
         self._datapoints = mapped_entity.datapoints
 
         # Track cooling capability (based on UmschaltenHeitzenKühlen datapoint presence)
+        attributes = mapped_entity.attributes
+        if isinstance(attributes, dict) and attributes.get("setpoint_limits_verified"):
+            self._attr_min_temp, self._attr_max_temp = setpoint_limits(mapped_entity.parameters)
         self._cooling_capable = mapped_entity.cooling_capable
         self._attr_hvac_modes = (
             [HVACMode.HEAT, HVACMode.COOL, HVACMode.OFF]

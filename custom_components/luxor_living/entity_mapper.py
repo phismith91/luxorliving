@@ -16,6 +16,11 @@ from .platform_detector import PlatformDetector
 
 _LOGGER = logging.getLogger(__name__)
 
+# LXP appId = ApplicationNumber in the Theben KNX database. Heating actuators whose
+# minSollwert/maxSollwert code tables were checked against it: H6 24V, E1, E1 S RF, H6.
+# Other models may encode the parameter differently, so their codes are not decoded (#282).
+SETPOINT_LIMIT_APP_IDS = frozenset({"18497", "18498", "18499", "18502"})
+
 
 class EntityMapper:
     """Maps LXP devices to Home Assistant entities.
@@ -298,6 +303,8 @@ class EntityMapper:
             parameters=actuator.parameters,
             cooling_capable=cooling_capable,
         )
+        if platform == Platform.CLIMATE:
+            entity.attributes["setpoint_limits_verified"] = device.app_id in SETPOINT_LIMIT_APP_IDS
 
         self.entities.append(entity)
         if cooling_capable:
