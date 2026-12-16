@@ -587,3 +587,30 @@ class TestPushViewResponseBody:
         )
         assert good.status == 200
         assert bad.status == 403
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("bad", ["é", "\udcff"])
+@pytest.mark.parametrize(
+    "method,header,prefix",
+    [
+        ("token", "X-LUXOR-PUSH-TOKEN", ""),
+        ("bearer", "Authorization", "Bearer "),
+        ("hmac", "X-LUXOR-PUSH-SIGNATURE", ""),
+    ],
+)
+async def test_push_view_rejects_non_ascii_header(method, header, prefix, bad):
+    """Undecodable or non-ASCII credentials are a 403, not a server error."""
+    entry = MagicMock()
+    entry.data = {"push_auth_method": method, "push_token": "secret"}
+    entry.options = {}
+    entry.runtime_data = IntegrationState(mapper=MagicMock(), config={}, overrides={}, entry=entry)
+    hass = MagicMock()
+    hass.config_entries.async_get_entry.return_value = entry
+    req = MagicMock()
+    req.json = AsyncMock(return_value={"entry_id": "x", "address": "1/2/3", "value": True})
+    req.headers = {header: prefix + bad}
+
+    resp = await LuxorLivingPushView(hass).post(req)
+
+    assert resp.status == 403

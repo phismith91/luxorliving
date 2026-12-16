@@ -13,6 +13,14 @@ from homeassistant.core import HomeAssistant
 _LOGGER = logging.getLogger(__name__)
 
 
+def _matches(given: str, expected: str) -> bool:
+    """Constant-time comparison; compare_digest rejects non-ASCII ``str``."""
+    return hmac.compare_digest(
+        given.encode("utf-8", "surrogateescape"),
+        expected.encode("utf-8", "surrogateescape"),
+    )
+
+
 class LuxorLivingPushView(HomeAssistantView):
     """Endpoint to receive externally pushed KNX values (webhook / websocket forwarder)."""
 
@@ -80,7 +88,7 @@ class LuxorLivingPushView(HomeAssistantView):
         # Token-based (legacy): header X-LUXOR-PUSH-TOKEN must match
         if auth_method == "token":
             token_header = request.headers.get("X-LUXOR-PUSH-TOKEN", "")
-            if not configured_token or not hmac.compare_digest(token_header, configured_token):
+            if not configured_token or not _matches(token_header, configured_token):
                 from aiohttp import web
 
                 return web.json_response({"error": "forbidden"}, status=403)
@@ -89,7 +97,7 @@ class LuxorLivingPushView(HomeAssistantView):
         elif auth_method == "bearer":
             auth_header = request.headers.get("Authorization", "")
             bearer = auth_header.split(" ", 1)[1] if auth_header.startswith("Bearer ") else ""
-            if not configured_token or not hmac.compare_digest(bearer, configured_token):
+            if not configured_token or not _matches(bearer, configured_token):
                 from aiohttp import web
 
                 return web.json_response({"error": "forbidden"}, status=403)
@@ -108,7 +116,7 @@ class LuxorLivingPushView(HomeAssistantView):
                 json.dumps(payload, sort_keys=True).encode(),
                 hashlib.sha256,
             ).hexdigest()
-            if not hmac.compare_digest(expected, sig_header):
+            if not _matches(sig_header, expected):
                 from aiohttp import web
 
                 return web.json_response({"error": "forbidden"}, status=403)
