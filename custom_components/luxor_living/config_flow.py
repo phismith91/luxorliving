@@ -53,7 +53,7 @@ STORAGE_PATH = ".storage/luxor_living.{key}.lxp"
 
 def save_uploaded_lxp_file(hass: HomeAssistant, uploaded_file_id: str) -> str:
     """Save uploaded LXP file and return the storage path."""
-    storage_path = hass.config.path(STORAGE_PATH.format(key=uploaded_file_id[:8]))
+    storage_path = hass.config.path(STORAGE_PATH.format(key=uploaded_file_id))
 
     with process_uploaded_file(hass, uploaded_file_id) as file_path:
         # Copy uploaded file to permanent storage

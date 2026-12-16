@@ -7,7 +7,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from custom_components.luxor_living.config_flow import LuxorLivingConfigFlow
+from custom_components.luxor_living.config_flow import (
+    LuxorLivingConfigFlow,
+    save_uploaded_lxp_file,
+)
 from custom_components.luxor_living.const import (
     CONF_CONNECTION_TYPE,
     CONF_LXP_FILE,
@@ -457,3 +460,15 @@ class TestRoutingReachabilityCheck:
             )
 
         hass.async_add_executor_job.assert_called()
+
+
+def test_uploads_with_same_timestamp_prefix_get_own_files():
+    hass = MagicMock()
+    hass.config.path = lambda p: p
+    with (
+        patch("custom_components.luxor_living.config_flow.process_uploaded_file"),
+        patch("custom_components.luxor_living.config_flow.shutil.copy"),
+    ):
+        first = save_uploaded_lxp_file(hass, "01a27fe2d408a07978519f6c13903afa")
+        second = save_uploaded_lxp_file(hass, "01a27fe2dbd8f45d00e1efe850dc3bd5")
+    assert first != second

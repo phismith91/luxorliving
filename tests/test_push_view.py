@@ -1,8 +1,11 @@
 """Tests for Push webhook / WebSocket forwarder endpoint."""
 
+import asyncio
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from hypothesis import example, given, settings
+from hypothesis import strategies as st
 
 from custom_components.luxor_living.__init__ import LuxorLivingPushView
 from custom_components.luxor_living.integration_state import IntegrationState
@@ -587,3 +590,70 @@ class TestPushViewResponseBody:
         )
         assert good.status == 200
         assert bad.status == 403
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("bad", ["é", "\udcff"])
+@pytest.mark.parametrize(
+    "method,header,prefix",
+    [
+        ("token", "X-LUXOR-PUSH-TOKEN", ""),
+        ("bearer", "Authorization", "Bearer "),
+        ("hmac", "X-LUXOR-PUSH-SIGNATURE", ""),
+    ],
+)
+async def test_push_view_rejects_non_ascii_header(method, header, prefix, bad):
+    """Undecodable or non-ASCII credentials are a 403, not a server error."""
+    entry = MagicMock()
+    entry.data = {"push_auth_method": method, "push_token": "secret"}
+    entry.options = {}
+    entry.runtime_data = IntegrationState(mapper=MagicMock(), config={}, overrides={}, entry=entry)
+    hass = MagicMock()
+    hass.config_entries.async_get_entry.return_value = entry
+    req = MagicMock()
+    req.json = AsyncMock(return_value={"entry_id": "x", "address": "1/2/3", "value": True})
+    req.headers = {header: prefix + bad}
+
+    resp = await LuxorLivingPushView(hass).post(req)
+
+    assert resp.status == 403
+
+
+_json = st.recursive(
+    st.none() | st.booleans() | st.integers() | st.text(max_size=5),
+    lambda c: st.lists(c, max_size=2)
+    | st.dictionaries(st.sampled_from(["entry_id", "address", "value"]), c, max_size=3),
+    max_leaves=6,
+)
+
+
+@settings(deadline=None)
+@given(payload=_json)
+@example(payload=None)
+@example(payload={"entry_id": ["a"], "address": "1/2/3"})
+def test_push_view_never_crashes_without_credentials(payload):
+    """An unauthenticated caller gets a client error for any JSON body."""
+    entry = MagicMock(data={"push_auth_method": "token", "push_token": "secret"}, options={})
+    entry.runtime_data = IntegrationState(mapper=MagicMock(), config={}, overrides={}, entry=entry)
+    hass = MagicMock()
+    # Like HA: a dict lookup, so an unhashable id raises
+    hass.config_entries.async_get_entry.side_effect = lambda i: {}.get(i) or entry
+    req = MagicMock(headers={})
+    req.json = AsyncMock(return_value=payload)
+
+    resp = asyncio.run(LuxorLivingPushView(hass).post(req))
+
+    assert resp.status in (400, 403, 404)
+
+
+@pytest.mark.asyncio
+async def test_push_view_rejects_entry_of_another_integration():
+    """A foreign entry has runtime_data too, but not ours."""
+    hass = MagicMock()
+    hass.config_entries.async_get_entry.return_value = MagicMock(runtime_data=object())
+    req = MagicMock(headers={})
+    req.json = AsyncMock(return_value={"entry_id": "other", "address": "1/2/3"})
+
+    resp = await LuxorLivingPushView(hass).post(req)
+
+    assert resp.status == 404

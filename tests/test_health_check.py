@@ -8,6 +8,8 @@ import pytest
 
 from custom_components.luxor_living import LuxorLivingHealthView
 from custom_components.luxor_living.health_view import _get_manifest_version
+from custom_components.luxor_living.integration_state import IntegrationState
+from custom_components.luxor_living.knx_gateway import LuxorKNXGateway
 
 
 class TestLuxorLivingHealthView:
@@ -15,33 +17,25 @@ class TestLuxorLivingHealthView:
 
     @pytest.fixture
     def mock_hass(self):
-        """Mock Home Assistant instance."""
+        """Mock Home Assistant instance with one set-up config entry."""
         hass = MagicMock()
-        hass.data = {
-            "luxor_living": {
-                "entry_1": {
-                    "mapper": MagicMock(),
-                    "config": {"discovered_sensors": {"addr1": {}, "addr2": {}}},
-                    "overrides": {},
-                },
-                "_health_registered": True,  # Prevent double registration
-            }
-        }
-
-        # Mock mapper entities
-        hass.data["luxor_living"]["entry_1"]["mapper"].entities = [MagicMock(), MagicMock()]
-
-        # Mock KNX gateway
-        mock_gateway = MagicMock()
-        mock_gateway.is_connected.return_value = True
-        mock_gateway.simulation_mode = False
-        mock_gateway._known_addresses = {"1/1/1", "1/1/2"}
-        mock_gateway.get_traffic_stats.return_value = {
-            "reads_last_minute": 2,
-            "writes_last_minute": 1,
-        }
-        hass.data["luxor_living"]["entry_1"]["knx_gateway"] = mock_gateway
-
+        hass.data = {"luxor_living": {"_health_registered": True}}
+        mapper = MagicMock()
+        mapper.entities = [MagicMock(), MagicMock()]
+        # The real class, not a mock: a mock accepts methods the gateway does not have
+        gateway = LuxorKNXGateway(
+            hass=hass, host="192.168.1.3", port=3671, username="u", password="p"
+        )
+        gateway._connected = True
+        gateway._known_addresses = {"1/1/1", "1/1/2"}
+        entry = MagicMock()
+        entry.entry_id = "entry_1"
+        entry.disabled_by = None
+        entry.data = {"discovered_sensors": {"addr1": {}, "addr2": {}}}
+        entry.runtime_data = IntegrationState(
+            mapper=mapper, config={}, overrides={}, knx_gateway=gateway, entry=entry
+        )
+        hass.config_entries.async_entries.return_value = [entry]
         return hass
 
     @pytest.fixture
@@ -97,13 +91,13 @@ class TestLuxorLivingHealthView:
         assert entry["entity_count"] == 2
         assert entry["discovered_sensors"] == 2
         assert entry["known_addresses"] == 2
-        assert entry["traffic"]["reads_last_minute"] == 2
+        assert "traffic" in entry
 
     @pytest.mark.asyncio
     async def test_health_endpoint_no_entries(self, mock_hass):
         """Test health check with no config entries."""
         # Clear entries
-        mock_hass.data["luxor_living"] = {"_health_registered": True}
+        mock_hass.config_entries.async_entries.return_value = []
 
         health_view = LuxorLivingHealthView(mock_hass)
         request = MagicMock()
@@ -120,8 +114,10 @@ class TestLuxorLivingHealthView:
     async def test_health_endpoint_unhealthy(self, health_view, mock_hass):
         """Test health check when gateway is disconnected."""
         # Make gateway disconnected
-        mock_gateway = mock_hass.data["luxor_living"]["entry_1"]["knx_gateway"]
-        mock_gateway.is_connected.return_value = False
+        mock_gateway = mock_hass.config_entries.async_entries.return_value[
+            0
+        ].runtime_data.knx_gateway
+        mock_gateway._connected = False
         mock_gateway.simulation_mode = False
 
         request = MagicMock()
@@ -137,8 +133,10 @@ class TestLuxorLivingHealthView:
     async def test_health_endpoint_simulation_mode(self, health_view, mock_hass):
         """Test health check in simulation mode."""
         # Make gateway in simulation mode
-        mock_gateway = mock_hass.data["luxor_living"]["entry_1"]["knx_gateway"]
-        mock_gateway.is_connected.return_value = False
+        mock_gateway = mock_hass.config_entries.async_entries.return_value[
+            0
+        ].runtime_data.knx_gateway
+        mock_gateway._connected = False
         mock_gateway.simulation_mode = True
 
         request = MagicMock()
@@ -190,6 +188,37 @@ class TestLuxorLivingHealthView:
 
             # Should be degraded when circuit breaker is open
             assert data["status"] == "degraded"
+
+    @pytest.mark.asyncio
+    async def test_disabled_entry_is_ignored(self, health_view, mock_hass):
+        """A disabled entry must not turn the status unhealthy."""
+        entry = mock_hass.config_entries.async_entries.return_value[0]
+        entry.disabled_by = "user"
+        data = json.loads((await health_view.get(MagicMock())).body)
+        assert data["entries"] == {}
+        assert data["status"] == "healthy"
+
+    @pytest.mark.asyncio
+    async def test_ignored_discovery_is_not_listed(self, health_view, mock_hass):
+        """An ignored zeroconf discovery is an entry too, but not a gateway."""
+        entries = mock_hass.config_entries.async_entries.return_value
+        ignored = MagicMock(entry_id="ignored", source="ignore", disabled_by=None)
+        ignored.runtime_data = None
+        mock_hass.config_entries.async_entries.side_effect = lambda domain, include_ignore=True: (
+            entries + [ignored] if include_ignore else entries
+        )
+        data = json.loads((await health_view.get(MagicMock())).body)
+        assert list(data["entries"]) == ["entry_1"]
+        assert data["status"] == "healthy"
+
+    @pytest.mark.asyncio
+    async def test_entry_without_runtime_data_is_unhealthy(self, health_view, mock_hass):
+        """An entry still retrying its setup is not connected."""
+        entry = mock_hass.config_entries.async_entries.return_value[0]
+        entry.runtime_data = None
+        data = json.loads((await health_view.get(MagicMock())).body)
+        assert data["entries"]["entry_1"]["connected"] is False
+        assert data["status"] == "unhealthy"
 
 
 @pytest.mark.smoke

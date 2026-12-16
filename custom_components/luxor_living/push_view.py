@@ -10,7 +10,17 @@ import logging
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
 
+from .integration_state import IntegrationState
+
 _LOGGER = logging.getLogger(__name__)
+
+
+def _matches(given: str, expected: str) -> bool:
+    """Constant-time comparison; compare_digest rejects non-ASCII ``str``."""
+    return hmac.compare_digest(
+        given.encode("utf-8", "surrogateescape"),
+        expected.encode("utf-8", "surrogateescape"),
+    )
 
 
 class LuxorLivingPushView(HomeAssistantView):
@@ -48,23 +58,28 @@ class LuxorLivingPushView(HomeAssistantView):
 
             return web.json_response({"error": "invalid_json"}, status=400)
 
+        if not isinstance(payload, dict):
+            from aiohttp import web
+
+            return web.json_response({"error": "invalid_json"}, status=400)
+
         entry_id = payload.get("entry_id")
         address = payload.get("address")
         value = payload.get("value")
         value_type = payload.get("value_type")
 
-        if not entry_id or not address:
+        if not isinstance(entry_id, str) or not entry_id or not address:
             from aiohttp import web
 
             return web.json_response({"error": "missing entry_id or address"}, status=400)
 
         # Authorization: check configured auth method
         config_entry = self.hass.config_entries.async_get_entry(entry_id)
-        if config_entry is None or not hasattr(config_entry, "runtime_data"):
+        state = getattr(config_entry, "runtime_data", None)
+        if not isinstance(state, IntegrationState):
             from aiohttp import web
 
             return web.json_response({"error": "entry_not_found"}, status=404)
-        state = config_entry.runtime_data
 
         # Determine configured values (allow in-data or options)
         config_token = state.entry.data.get("push_token") if state.entry else None
@@ -80,7 +95,7 @@ class LuxorLivingPushView(HomeAssistantView):
         # Token-based (legacy): header X-LUXOR-PUSH-TOKEN must match
         if auth_method == "token":
             token_header = request.headers.get("X-LUXOR-PUSH-TOKEN", "")
-            if not configured_token or not hmac.compare_digest(token_header, configured_token):
+            if not configured_token or not _matches(token_header, configured_token):
                 from aiohttp import web
 
                 return web.json_response({"error": "forbidden"}, status=403)
@@ -89,7 +104,7 @@ class LuxorLivingPushView(HomeAssistantView):
         elif auth_method == "bearer":
             auth_header = request.headers.get("Authorization", "")
             bearer = auth_header.split(" ", 1)[1] if auth_header.startswith("Bearer ") else ""
-            if not configured_token or not hmac.compare_digest(bearer, configured_token):
+            if not configured_token or not _matches(bearer, configured_token):
                 from aiohttp import web
 
                 return web.json_response({"error": "forbidden"}, status=403)
@@ -108,7 +123,7 @@ class LuxorLivingPushView(HomeAssistantView):
                 json.dumps(payload, sort_keys=True).encode(),
                 hashlib.sha256,
             ).hexdigest()
-            if not hmac.compare_digest(expected, sig_header):
+            if not _matches(sig_header, expected):
                 from aiohttp import web
 
                 return web.json_response({"error": "forbidden"}, status=403)

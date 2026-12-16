@@ -5,6 +5,14 @@ documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- A second LXP upload shortly after the first no longer overwrites the stored file.
+- The health endpoint lists the configured gateways and reports a disconnected one.
+- All auto-discovered sensors are saved, not only the first.
+- Uploading a file that is not XML, or names an unknown encoding, shows "invalid LXP file" instead of an unknown error.
+- The push endpoint answers with a client error, not 500, to non-ASCII credentials and malformed request bodies.
+
 ## [1.3.0] - 2026-12-16
 
 ### Added
