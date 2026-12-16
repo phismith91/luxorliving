@@ -78,7 +78,7 @@ Tested with real hardware:
 
 | Device                                     | Function                        | Home Assistant platform                                             |
 | ------------------------------------------ | ------------------------------- | ------------------------------------------------------------------- |
-| S 4 / S 8 / S 16                           | Switching actuator              | `light` (or `switch` through an override)                           |
+| S 4 / S 8 / S 16                           | Switching actuator              | `light` (or `switch` through an [override](#overrides))             |
 | D 2 / D 4                                  | Dimming actuator                | `light` (with brightness)                                           |
 | J 4 / J 8                                  | Blind / shutter actuator        | `cover` (position and tilt)                                         |
 | H 6                                        | Heating actuator                | `climate` (setpoint and valve)                                      |
@@ -95,6 +95,37 @@ Not supported or not tested yet: scene actuators (no role mapping in the LXP
 file), multi-gang switches with mixed functions, KNX-RF devices, energy metering
 actuators. If a device works or fails for you, please
 [open an issue](https://github.com/phismith91/luxorliving/issues).
+
+## Overrides
+
+The integration builds its entities from your `.lxp` file. An optional file
+named `luxor_living_overrides.yaml` (or `.json`) in your Home Assistant
+configuration folder, next to `configuration.yaml`, adds to or adjusts that. You
+do not need it for a normal setup. Reload the integration after you change it.
+
+Two examples:
+
+```yaml
+# Make a switching channel a switch (for example a socket) instead of a light
+actuators:
+  - device_name: "Cellar"
+    channel: 1
+    platform: switch
+    device_class: outlet
+    name: "Utility Socket"
+
+# Add a sensor that is not in the LXP file
+sensors:
+  - name: "Outdoor temperature"
+    device_name: "Weather station"
+    device_id: "weather_station"
+    role: Temperature
+    address: "5/0/2"
+    unit: "°C"
+```
+
+All keys, a complete example file and the effect on entity IDs are in the
+[Advanced Guide](https://github.com/phismith91/luxorliving/blob/main/docs/ADVANCED_GUIDE.md#overrides).
 
 ## Actions
 

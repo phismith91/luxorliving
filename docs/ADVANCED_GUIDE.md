@@ -145,8 +145,14 @@ the KNX bus:
 
 ## Overrides
 
-Override entity configuration without modifying the LXP file. Useful for
-renaming entities, changing device classes, or adjusting DPT mappings.
+Adjust or extend what the integration builds from the LXP file, without
+modifying the LXP. The file is optional and has three kinds of entries:
+
+| Key                  | What it does                                                                                                                      |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `actuators:`         | Make a switching channel a `switch` instead of a `light` (see below).                                                             |
+| `sensors:`           | Add a sensor the LXP does not contain: `role`, `address`, `name`, `device_name`, `device_id`, optional `unit` and `device_class`. |
+| `include_unaffected` | `true` imports channels the project marks as not affected.                                                                        |
 
 Place a YAML (or JSON) file named `luxor_living_overrides.yaml` in the Home
 Assistant configuration directory, using the format from the example, and reload
