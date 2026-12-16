@@ -65,7 +65,7 @@ def test_inverted_limits_fall_back_to_both_defaults():
     )
 
 
-def _entity(parameters):
+def _entity(parameters, verified=True):
     mapped = MappedEntity(
         platform=Platform.CLIMATE,
         unique_id="u",
@@ -74,7 +74,7 @@ def _entity(parameters):
         device_id="dev_0",
         entity_type="climate",
         datapoints={"Istwert": 1, "Sollwert": 2},
-        attributes={},
+        attributes={"setpoint_limits_verified": verified},
         parameters=parameters,
     )
     coordinator = MagicMock()
@@ -94,4 +94,10 @@ def test_entity_without_parameters_keeps_default_range():
 
 def test_mock_parameters_do_not_break_the_entity():
     entity = _entity(MagicMock())
+    assert (entity.min_temp, entity.max_temp) == (5.0, 35.0)
+
+
+def test_unverified_model_keeps_defaults_even_with_matching_codes():
+    """An unknown actuator may encode the parameter differently, so its codes are not decoded."""
+    entity = _entity({"minSollwert": "1", "maxSollwert": "15"}, verified=False)
     assert (entity.min_temp, entity.max_temp) == (5.0, 35.0)

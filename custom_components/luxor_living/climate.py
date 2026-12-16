@@ -160,7 +160,9 @@ class LuxorClimate(ClimateEntity):
         self._datapoints = mapped_entity.datapoints
 
         # Track cooling capability (based on UmschaltenHeitzenKühlen datapoint presence)
-        self._attr_min_temp, self._attr_max_temp = setpoint_limits(mapped_entity.parameters)
+        attributes = mapped_entity.attributes
+        if isinstance(attributes, dict) and attributes.get("setpoint_limits_verified"):
+            self._attr_min_temp, self._attr_max_temp = setpoint_limits(mapped_entity.parameters)
         self._cooling_capable = mapped_entity.cooling_capable
         self._attr_hvac_modes = (
             [HVACMode.HEAT, HVACMode.COOL, HVACMode.OFF]
