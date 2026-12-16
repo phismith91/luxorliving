@@ -113,7 +113,7 @@ Developer tools → Actions:
 
 | Device                                     | Home Assistant entities                                             |
 | ------------------------------------------ | ------------------------------------------------------------------- |
-| S 4 / S 8 / S 16 switching actuator        | `light` (or `switch`, see the advanced guide)                       |
+| S 4 / S 8 / S 16 switching actuator        | `light` (or `switch`, see [Overrides](#overrides))                  |
 | D 2 / D 4 dimming actuator                 | `light` with brightness                                             |
 | J 4 / J 8 blind actuator                   | `cover` with position and tilt                                      |
 | H 6 heating actuator                       | `climate` with setpoint and valve                                   |
@@ -126,6 +126,40 @@ Not supported or not tested: scene actuators, multi-gang switches with mixed
 functions, KNX-RF devices and energy metering actuators. Tell us in an
 [issue](https://github.com/phismith91/luxorliving/issues) if your device works
 or fails.
+
+## Overrides
+
+Most installations need no extra configuration. If the `.lxp` file does not
+describe something the way you want it, an optional file adjusts the result
+without touching the `.lxp`: put `luxor_living_overrides.yaml` in your Home
+Assistant configuration folder (where `configuration.yaml` is) and reload the
+integration.
+
+What it can do:
+
+- **Channel as switch**: a switching channel that drives a socket or a pump
+  becomes a `switch` instead of a `light`.
+- **Extra sensors**: add a sensor that the `.lxp` does not contain, for example
+  a weather station you entered by hand.
+- **Unexported channels**: `include_unaffected: true` imports channels the
+  project marks as not affected.
+
+Example for a socket:
+
+```yaml
+actuators:
+  - device_name: "Cellar"
+    channel: 1
+    platform: switch
+    device_class: outlet
+    name: "Utility Socket"
+```
+
+A channel you switch this way gets a new entity ID (`switch.…` instead of
+`light.…`), so point dashboards and automations at it. Without the file nothing
+changes. Every key is listed in the
+[Advanced Guide](ADVANCED_GUIDE.md#overrides) and a complete example is in
+[`luxor_living_overrides.example.yaml`](luxor_living_overrides.example.yaml).
 
 ## Automations and dashboards
 
