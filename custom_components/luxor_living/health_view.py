@@ -11,7 +11,7 @@ from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
 
 from .circuit_breaker import get_knx_circuit_breaker, get_rest_api_circuit_breaker
-from .const import DATA_KNX_GATEWAY, DOMAIN
+from .const import DOMAIN
 from .lxp_parser import get_lxp_cache_stats
 
 _LOGGER = logging.getLogger(__name__)
@@ -48,9 +48,6 @@ class LuxorLivingHealthView(HomeAssistantView):
     async def get(self, request):
         """Handle GET request to health endpoint."""
         try:
-            # Get integration data
-            domain_data = self.hass.data.get(DOMAIN, {})
-
             health_data = {
                 "status": "healthy",
                 "timestamp": asyncio.get_running_loop().time(),
@@ -70,9 +67,8 @@ class LuxorLivingHealthView(HomeAssistantView):
             }
 
             # Check each config entry
-            for entry_id, entry_data in domain_data.items():
-                # Skip non-entry data (like _health_registered)
-                if not isinstance(entry_data, dict):
+            for entry in self.hass.config_entries.async_entries(DOMAIN):
+                if entry.disabled_by:
                     continue
 
                 entry_health = {
@@ -84,19 +80,19 @@ class LuxorLivingHealthView(HomeAssistantView):
                 }
 
                 # Check KNX gateway status
-                knx_gateway = entry_data.get(DATA_KNX_GATEWAY)
+                state = getattr(entry, "runtime_data", None)
+                knx_gateway = getattr(state, "knx_gateway", None)
                 if knx_gateway:
                     entry_health["connected"] = knx_gateway.is_connected()
                     entry_health["simulation_mode"] = knx_gateway.simulation_mode
 
                     # Get entity count from mapper
-                    mapper = entry_data.get("mapper")
+                    mapper = state.mapper
                     if mapper:
                         entry_health["entity_count"] = len(mapper.entities)
 
                     # Get discovered sensors count
-                    config = entry_data.get("config", {})
-                    discovered_sensors = config.get("discovered_sensors", {})
+                    discovered_sensors = entry.data.get("discovered_sensors", {})
                     entry_health["discovered_sensors"] = len(discovered_sensors)
 
                     # Get known addresses count
@@ -108,7 +104,7 @@ class LuxorLivingHealthView(HomeAssistantView):
                         if isinstance(traffic, dict):
                             entry_health["traffic"] = traffic
 
-                health_data["entries"][entry_id] = entry_health
+                health_data["entries"][entry.entry_id] = entry_health
 
                 # If any entry is not connected (and not in simulation), mark as unhealthy
                 if not entry_health["connected"] and not entry_health["simulation_mode"]:
