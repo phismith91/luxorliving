@@ -44,6 +44,7 @@ _LOGGER = logging.getLogger(__name__)
 # Only include implemented platforms
 PLATFORMS: list[Platform] = [
     Platform.LIGHT,
+    Platform.SWITCH,
     Platform.BINARY_SENSOR,
     Platform.SENSOR,
     Platform.CLIMATE,

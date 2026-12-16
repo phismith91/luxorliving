@@ -59,11 +59,11 @@ class TestPlatformImports:
         assert LuxorLivingLight is not None
         assert LuxorLivingDimmableLight is not None
 
-    def test_switch_platform_removed(self):
-        """Switch platform module was removed (no LXP role maps to it)."""
-        import importlib.util
+    def test_switch_platform_present(self):
+        """Switch platform exists for channels overridden via `actuators:` (#254)."""
+        from custom_components.luxor_living.switch import LuxorLivingSwitch
 
-        assert importlib.util.find_spec("custom_components.luxor_living.switch") is None
+        assert LuxorLivingSwitch is not None
 
     def test_binary_sensor_platform_import(self):
         """Test binary sensor platform imports."""
