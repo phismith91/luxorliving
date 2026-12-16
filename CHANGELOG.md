@@ -5,6 +5,8 @@ documented in this file.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-16
+
 ### Added
 
 - **Switching channels can be a `switch` instead of a `light` (#254)**: a new

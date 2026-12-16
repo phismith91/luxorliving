@@ -17,12 +17,12 @@ the IP1 gateway (BAOS 777).
 
 <!-- RELEASE_NOTES_START -->
 
-**Latest release:**
-[v1.2.4](https://github.com/phismith91/luxorliving/releases/tag/v1.2.4) — the
-M140 weather station is imported automatically (#258) and its wind sensor has
-the `wind_speed` device class (#265), the services work with several gateways,
-and a failed session refresh now retries and shows a Repairs notice. Previous
-stable: [v1.2.3](https://github.com/phismith91/luxorliving/releases/tag/v1.2.3).
+**Pre-release:**
+[v1.3.0-rc.1](https://github.com/phismith91/luxorliving/releases/tag/v1.3.0-rc.1)
+— switching channels can be a `switch` instead of a `light` through the
+overrides file (#254), and heating actuators use the set-point range from the
+LXP file (#282). Install it in HACS with beta versions shown. Latest stable:
+[v1.2.4](https://github.com/phismith91/luxorliving/releases/tag/v1.2.4).
 <!-- RELEASE_NOTES_END -->
 
 ## Installation
