@@ -5,10 +5,21 @@ import asyncio
 import sys
 from pathlib import Path
 
+import pytest
+
 # Add custom_components to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from custom_components.luxor_living.lxp_parser import LXPCache
+from custom_components.luxor_living.lxp_parser import LXPCache, LXPParser
+
+
+@pytest.mark.parametrize("content", ["not xml", ""])
+async def test_non_xml_file_raises_value_error(tmp_path, content):
+    """The config flow only maps ValueError to invalid_lxp."""
+    path = tmp_path / "broken.lxp"
+    path.write_text(content)
+    with pytest.raises(ValueError):
+        await LXPParser(path).parse()
 
 
 async def main():
