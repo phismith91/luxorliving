@@ -1,6 +1,6 @@
 """Tests for the LUXORliving switch platform (#254)."""
 
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 from homeassistant.components.switch import SwitchDeviceClass
@@ -156,3 +156,66 @@ class TestAttributes:
     def test_missing_attributes_are_fine(self, coordinator, config_entry, gateway):
         entity = _switch(coordinator, config_entry, gateway, attributes={})
         assert entity.device_class is None
+
+
+class TestSetupAndConnection:
+    async def test_setup_entry_adds_one_entity_per_mapped_switch(
+        self, coordinator, config_entry, gateway
+    ):
+        from custom_components.luxor_living.switch import async_setup_entry
+
+        mapper = Mock()
+        mapper.get_entities_by_platform.return_value = [_mapped(), _mapped()]
+        config_entry.runtime_data = Mock(
+            mapper=mapper, coordinator=coordinator, knx_gateway=gateway
+        )
+        add = Mock()
+        await async_setup_entry(Mock(), config_entry, add)
+        assert len(add.call_args.args[0]) == 2
+
+    async def test_setup_entry_without_mapper_adds_nothing(
+        self, coordinator, config_entry, gateway
+    ):
+        from custom_components.luxor_living.switch import async_setup_entry
+
+        config_entry.runtime_data = Mock(mapper=None, coordinator=coordinator, knx_gateway=gateway)
+        add = Mock()
+        await async_setup_entry(Mock(), config_entry, add)
+        add.assert_not_called()
+
+    async def test_setup_entry_without_switches_adds_nothing(
+        self, coordinator, config_entry, gateway
+    ):
+        from custom_components.luxor_living.switch import async_setup_entry
+
+        mapper = Mock()
+        mapper.get_entities_by_platform.return_value = []
+        config_entry.runtime_data = Mock(
+            mapper=mapper, coordinator=coordinator, knx_gateway=gateway
+        )
+        add = Mock()
+        await async_setup_entry(Mock(), config_entry, add)
+        add.assert_not_called()
+
+    async def test_waits_for_connection_then_reads(self, coordinator, config_entry, gateway):
+        gateway._connected = False
+        entity = _switch(coordinator, config_entry, gateway)
+
+        async def connect(_):
+            gateway._connected = True
+
+        with patch("custom_components.luxor_living.switch.asyncio.sleep", connect):
+            await entity.async_added_to_hass()
+        gateway.async_read_group_address.assert_awaited_once()
+
+    async def test_never_connected_skips_initial_read(self, coordinator, config_entry, gateway):
+        gateway._connected = False
+        entity = _switch(coordinator, config_entry, gateway)
+        with patch("custom_components.luxor_living.switch.asyncio.sleep", AsyncMock()):
+            await entity.async_added_to_hass()
+        gateway.async_read_group_address.assert_not_awaited()
+
+    async def test_no_address_means_no_read(self, coordinator, config_entry, gateway):
+        entity = _switch(coordinator, config_entry, gateway, datapoints={"Other": "1/2/3"})
+        await entity.async_added_to_hass()
+        gateway.async_read_group_address.assert_not_awaited()

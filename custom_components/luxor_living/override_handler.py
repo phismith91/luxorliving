@@ -89,7 +89,17 @@ class OverrideHandler:
                 " or ".join(self.ACTUATOR_PLATFORMS),
             )
             return None
-        address = self._normalize_address(ov["address"]) if ov.get("address") is not None else None
+        address = None
+        if ov.get("address") is not None:
+            address = self._checked_address(ov["address"])
+            if address is None:
+                _LOGGER.warning(
+                    "Override 'actuators' entry %d: invalid address %r "
+                    "(use M/L/G with M 0-31, L 0-7, G 0-255, or 0-65535), ignoring it",
+                    index,
+                    ov["address"],
+                )
+                return None
         has_device = (ov.get("device_id") or ov.get("device_name")) and ov.get(
             "channel"
         ) is not None
@@ -119,6 +129,18 @@ class OverrideHandler:
             "name": ov.get("name"),
             "icon": ov.get("icon"),
         }
+
+    @classmethod
+    def _checked_address(cls, addr: Any) -> int | None:
+        """Like `_normalize_address`, but reject out-of-range parts instead of wrapping."""
+        value = cls._normalize_address(addr)
+        if value is None or not 0 <= value <= 0xFFFF:
+            return None
+        if "/" in str(addr):
+            main, middle, sub = (int(p) for p in str(addr).split("/"))
+            if not (0 <= main <= 31 and 0 <= middle <= 7 and 0 <= sub <= 255):
+                return None
+        return value
 
     def get_actuator_override(
         self,
