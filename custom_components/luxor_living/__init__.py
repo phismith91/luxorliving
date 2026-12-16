@@ -239,9 +239,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _LOGGER.info("New sensor discovered: %s", sensor_info["address"])
 
         # Update config entry data
-        new_data = {**entry.data}
-        new_data.setdefault("discovered_sensors", {})
-        new_data["discovered_sensors"][sensor_info["address"]] = sensor_info
+        # Copy the nested dict too: HA only saves when old and new data differ
+        sensors = {**entry.data.get("discovered_sensors", {})}
+        sensors[sensor_info["address"]] = sensor_info
+        new_data = {**entry.data, "discovered_sensors": sensors}
         hass.config_entries.async_update_entry(entry, data=new_data)
 
         # Trigger sensor platform reload only once (debounced by gateway)
