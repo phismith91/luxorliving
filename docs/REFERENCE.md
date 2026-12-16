@@ -64,6 +64,7 @@ Accessible via Settings → Devices & Services → LUXORliving → **Configure**
 | Platform                | HA Entity Type  | KNX DPT               | Notes                                        |
 | ----------------------- | --------------- | --------------------- | -------------------------------------------- |
 | Light (switching)       | `light`         | DPT 1.001             | On/off only                                  |
+| Switch (override)       | `switch`        | DPT 1.001             | Switching channel declared in `actuators:`   |
 | Light (dimming)         | `light`         | DPT 1.001 + 5.001     | On/off + brightness 0–100%                   |
 | Cover (shutter)         | `cover`         | DPT 1.008 + 5.001     | Open/close/stop + position                   |
 | Cover (blind with tilt) | `cover`         | DPT 1.008 + 5.001 × 2 | Position + tilt                              |
@@ -240,6 +241,12 @@ configuration directory and reload the integration.
 
 See [`luxor_living_overrides.example.yaml`](luxor_living_overrides.example.yaml)
 for the supported keys.
+
+The `actuators:` section turns a switching channel into a `switch` (device class
+`outlet` or `switch`) instead of a `light`. Keys: `platform`, `device_class`,
+`name`, `icon`, matched by `address` or by `device_id`/`device_name` plus
+`channel`. See the
+[Advanced Guide](ADVANCED_GUIDE.md#channels-as-switch-instead-of-light).
 
 ---
 

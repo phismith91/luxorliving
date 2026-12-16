@@ -90,6 +90,9 @@ async def async_get_config_entry_diagnostics(
             "count": len(overrides),
             "include_unaffected": overrides.get("include_unaffected", False),
             "sensors": len(overrides.get("sensors", {})),
+            "actuators": (
+                len(overrides["actuators"]) if isinstance(overrides.get("actuators"), list) else 0
+            ),
         },
     }
 
