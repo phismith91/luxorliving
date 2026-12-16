@@ -5,6 +5,18 @@ documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- **Heating actuator range follows the LXP (#282)**: the set-point range of an
+  H6, H6 24V, E1 or E1 S RF channel now uses its `minSollwert` and `maxSollwert`
+  parameters instead of the fixed 5 to 35 °C. The LXP stores them as codes of
+  the ETS parameter, not as degrees (minimum 0 to 15 means 5 to 20 °C, maximum
+  15 means 32 °C), so the integration converts them. The usual export (min 1,
+  max 15) gives 6 to 32 °C. A missing, unknown or contradicting value keeps the
+  old 5 to 35 °C range. Room thermostats (RTR 718, iON8) have no limit in the
+  LXP and are unchanged. The OFF mode sends the channel's own minimum as set
+  point.
+
 ## [1.2.4] - 2026-12-15
 
 ### Changed
