@@ -162,3 +162,17 @@ def test_release_rejects_tags_with_shell_syntax(tmp_path, tag, ok):
     result = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True)
     assert (result.returncode == 0) is ok
     assert output.exists() is ok
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "wss:///u:secret@host/ws",  # no authority, so all of it is path
+        "u:secret@host/ws",
+        "wss://u:secret/x@host/ws",  # unencoded / ? # cut the authority inside the password
+        "wss://u:secret?x@host/ws",
+        "wss://u:secret#x@host/ws",
+    ],
+)
+def test_redact_url_hides_misplaced_credentials(url):
+    assert "secret" not in redact_url(url)

@@ -34,6 +34,9 @@ def redact_url(url: str) -> str:
         parts = urlsplit(url)
     except ValueError:  # its message repeats the netloc, password included
         return "<unparsable URL>"
+    # A malformed URL can leave the password outside the authority
+    if not parts.netloc or "@" in parts.path + parts.query + parts.fragment:
+        return "<unparsable URL>"
     host = parts.netloc.rsplit("@", 1)[-1]
     return urlunsplit((parts.scheme, host, parts.path, "", ""))
 
