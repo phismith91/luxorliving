@@ -80,6 +80,7 @@ class EntityMapper:
         # Apply overrides via dependency injection
         try:
             self.override_handler.apply_overrides(self.entities)
+            self.override_handler.log_unmatched_actuator_overrides()
         except Exception as err:
             _LOGGER.error("Failed applying overrides: %s", err)
 
@@ -247,6 +248,26 @@ class EntityMapper:
         if name.startswith(device.name + " "):
             name = name[len(device.name) + 1 :]
 
+        # Optional per-channel override from the `actuators:` section (#254)
+        extra_attributes: dict[str, Any] = {}
+        if platform == Platform.LIGHT:
+            override = self.override_handler.get_actuator_override(
+                device.id, device.name, actuator.channel, control_address
+            )
+            if override and entity_type == "dimmable_light":
+                _LOGGER.warning(
+                    "Ignoring actuators override for dimmer channel '%s': dimmers stay lights",
+                    name,
+                )
+            elif override and override["platform"] == "switch":
+                platform = Platform.SWITCH
+                entity_type = "switch"
+                name = override["name"] or name
+                extra_attributes = {
+                    "device_class": override["device_class"],
+                    "icon": override["icon"],
+                }
+
         # Detect cooling capability for climate entities
         cooling_capable = platform == Platform.CLIMATE and "UmschaltenHeitzenKühlen" in datapoints
 
@@ -266,6 +287,7 @@ class EntityMapper:
                 "use_case": actuator.use_case,
                 "serial_number": device.serial_number,
                 "knx_address": device.address,
+                **extra_attributes,
             },
             parameters=actuator.parameters,
             cooling_capable=cooling_capable,
