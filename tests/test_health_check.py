@@ -9,6 +9,7 @@ import pytest
 from custom_components.luxor_living import LuxorLivingHealthView
 from custom_components.luxor_living.health_view import _get_manifest_version
 from custom_components.luxor_living.integration_state import IntegrationState
+from custom_components.luxor_living.knx_gateway import LuxorKNXGateway
 
 
 class TestLuxorLivingHealthView:
@@ -21,14 +22,12 @@ class TestLuxorLivingHealthView:
         hass.data = {"luxor_living": {"_health_registered": True}}
         mapper = MagicMock()
         mapper.entities = [MagicMock(), MagicMock()]
-        gateway = MagicMock()
-        gateway.is_connected.return_value = True
-        gateway.simulation_mode = False
+        # The real class, not a mock: a mock accepts methods the gateway does not have
+        gateway = LuxorKNXGateway(
+            hass=hass, host="192.168.1.3", port=3671, username="u", password="p"
+        )
+        gateway._connected = True
         gateway._known_addresses = {"1/1/1", "1/1/2"}
-        gateway.get_traffic_stats.return_value = {
-            "reads_last_minute": 2,
-            "writes_last_minute": 1,
-        }
         entry = MagicMock()
         entry.entry_id = "entry_1"
         entry.disabled_by = None
@@ -92,7 +91,7 @@ class TestLuxorLivingHealthView:
         assert entry["entity_count"] == 2
         assert entry["discovered_sensors"] == 2
         assert entry["known_addresses"] == 2
-        assert entry["traffic"]["reads_last_minute"] == 2
+        assert "traffic" in entry
 
     @pytest.mark.asyncio
     async def test_health_endpoint_no_entries(self, mock_hass):
@@ -118,7 +117,7 @@ class TestLuxorLivingHealthView:
         mock_gateway = mock_hass.config_entries.async_entries.return_value[
             0
         ].runtime_data.knx_gateway
-        mock_gateway.is_connected.return_value = False
+        mock_gateway._connected = False
         mock_gateway.simulation_mode = False
 
         request = MagicMock()
@@ -137,7 +136,7 @@ class TestLuxorLivingHealthView:
         mock_gateway = mock_hass.config_entries.async_entries.return_value[
             0
         ].runtime_data.knx_gateway
-        mock_gateway.is_connected.return_value = False
+        mock_gateway._connected = False
         mock_gateway.simulation_mode = True
 
         request = MagicMock()

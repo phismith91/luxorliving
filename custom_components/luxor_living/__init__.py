@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from pathlib import Path
+from typing import Any, Mapping
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
@@ -196,6 +197,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 config=dict(entry.data),
                 overrides=overrides,
                 entry=entry,
+                options=dict(entry.options),
             )
 
             # Store state on config entry (HA runtime_data pattern)
@@ -383,8 +385,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
+def _without_discoveries(data: Mapping[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in data.items() if k != "discovered_sensors"}
+
+
 async def async_update_options(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Update options."""
+    """Reload when settings changed.
+
+    HA also calls this when a discovered sensor is persisted; that path schedules
+    its own debounced reload, so a second one here would restart the KNX connection.
+    """
+    state = getattr(entry, "runtime_data", None)
+    if (
+        isinstance(state, IntegrationState)
+        and dict(entry.options) == state.options
+        and _without_discoveries(entry.data) == _without_discoveries(state.config)
+    ):
+        return
     _LOGGER.info("Options updated, reloading entry")
     await hass.config_entries.async_reload(entry.entry_id)
 

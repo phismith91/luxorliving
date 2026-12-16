@@ -83,7 +83,7 @@ class LuxorLivingHealthView(HomeAssistantView):
                 state = getattr(entry, "runtime_data", None)
                 knx_gateway = getattr(state, "knx_gateway", None)
                 if knx_gateway:
-                    entry_health["connected"] = knx_gateway.is_connected()
+                    entry_health["connected"] = knx_gateway.connected
                     entry_health["simulation_mode"] = knx_gateway.simulation_mode
 
                     # Get entity count from mapper

@@ -8,12 +8,13 @@ import pytest
 from homeassistant.const import CONF_HOST
 from homeassistant.exceptions import ConfigEntryNotReady
 
-from custom_components.luxor_living import async_setup_entry
+from custom_components.luxor_living import async_setup_entry, async_update_options
 from custom_components.luxor_living.const import (
     CONF_CONNECTION_TYPE,
     CONF_LXP_FILE,
     CONF_SIMULATION_MODE,
 )
+from custom_components.luxor_living.integration_state import IntegrationState
 
 
 def _make_hass():
@@ -95,3 +96,29 @@ async def test_discovered_sensor_is_saved_as_changed_data():
     saved = hass.config_entries.async_update_entry.call_args.kwargs["data"]
     assert set(saved["discovered_sensors"]) == {"1/1/1", "2/2/2"}
     assert saved != entry.data
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "data_update,options,reloads",
+    [
+        ({"discovered_sensors": {"2/2/2": {}}}, {}, False),
+        ({"password": "new"}, {}, True),
+        ({}, {"scan_interval": 60}, True),
+    ],
+)
+async def test_update_listener_reloads_only_for_settings(data_update, options, reloads):
+    """A persisted discovery has its own debounced reload; the listener must not add one."""
+    loaded = {CONF_HOST: "192.168.1.3", "password": "old"}
+    entry = MagicMock()
+    entry.runtime_data = IntegrationState(
+        mapper=MagicMock(), config=dict(loaded), overrides={}, options={}
+    )
+    entry.data = {**loaded, **data_update}
+    entry.options = options
+    hass = MagicMock()
+    hass.config_entries.async_reload = AsyncMock()
+
+    await async_update_options(hass, entry)
+
+    assert hass.config_entries.async_reload.await_count == int(reloads)

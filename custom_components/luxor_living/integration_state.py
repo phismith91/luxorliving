@@ -35,6 +35,8 @@ class IntegrationState:
     knx_gateway: KNXGateway | None = None
     coordinator: LuxorLivingCoordinator | None = None
     entry: ConfigEntry | None = field(default=None, repr=False)
+    # Options at setup time; with ``config`` it tells the update listener what changed
+    options: dict[str, Any] = field(default_factory=dict)
     # Optional push client for receiving websocket events
     push_client: Any | None = None
 
