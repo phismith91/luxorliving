@@ -6,6 +6,8 @@ import sys
 from pathlib import Path
 
 import pytest
+from hypothesis import HealthCheck, example, given, settings
+from hypothesis import strategies as st
 
 # Add custom_components to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -20,6 +22,19 @@ async def test_non_xml_file_raises_value_error(tmp_path, content):
     path.write_text(content)
     with pytest.raises(ValueError):
         await LXPParser(path).parse()
+
+
+@settings(deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
+@given(data=st.binary(max_size=80))
+@example(data=b'<?xml version="1.0" encoding="nope"?><a/>')
+def test_any_file_parses_or_raises_value_error(tmp_path, data):
+    """Whatever gets uploaded, the config flow only handles ValueError."""
+    path = tmp_path / "any.lxp"
+    path.write_bytes(data)
+    try:
+        asyncio.run(LXPParser(path).parse())
+    except ValueError:
+        pass
 
 
 async def main():

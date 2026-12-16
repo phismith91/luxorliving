@@ -321,7 +321,7 @@ class LXPParser:
         # Parse XML asynchronously to avoid blocking the event loop
         try:
             self.tree = await asyncio.to_thread(ET.parse, self.file_path)
-        except ET.ParseError as err:
+        except (ET.ParseError, LookupError) as err:  # LookupError: unknown encoding
             raise ValueError(f"Not a valid LXP (XML) file: {self.file_path.name}") from err
         if self.tree is None:
             raise ValueError(f"Failed to parse XML file: {self.file_path}")

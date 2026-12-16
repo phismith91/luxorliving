@@ -10,6 +10,8 @@ import logging
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
 
+from .integration_state import IntegrationState
+
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -56,23 +58,28 @@ class LuxorLivingPushView(HomeAssistantView):
 
             return web.json_response({"error": "invalid_json"}, status=400)
 
+        if not isinstance(payload, dict):
+            from aiohttp import web
+
+            return web.json_response({"error": "invalid_json"}, status=400)
+
         entry_id = payload.get("entry_id")
         address = payload.get("address")
         value = payload.get("value")
         value_type = payload.get("value_type")
 
-        if not entry_id or not address:
+        if not isinstance(entry_id, str) or not entry_id or not address:
             from aiohttp import web
 
             return web.json_response({"error": "missing entry_id or address"}, status=400)
 
         # Authorization: check configured auth method
         config_entry = self.hass.config_entries.async_get_entry(entry_id)
-        if config_entry is None or not hasattr(config_entry, "runtime_data"):
+        state = getattr(config_entry, "runtime_data", None)
+        if not isinstance(state, IntegrationState):
             from aiohttp import web
 
             return web.json_response({"error": "entry_not_found"}, status=404)
-        state = config_entry.runtime_data
 
         # Determine configured values (allow in-data or options)
         config_token = state.entry.data.get("push_token") if state.entry else None
