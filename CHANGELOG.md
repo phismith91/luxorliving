@@ -5,25 +5,6 @@ documented in this file.
 
 ## [Unreleased]
 
-### Fixed
-
-- **`actuators:` channel numbers (#254)**: `channel` now counts from 1, as
-  LUXORplug and the device label do. The LXP counts from 0, so before this
-  `channel: 1` selected the second channel. If you used `channel:` in
-  rc.1 or rc.2, add 1 to it. An entry with `channel: 0` is ignored with a
-  warning. Matching by `address` is not affected.
-- **A broken overrides file no longer deletes switch entities**: with a YAML
-  error, or an unusable `actuators:` entry (a typo in `platform`, `channel: 0`),
-  the channels fall back to lights. Before, the integration then removed their
-  `switch` entries from the entity registry, and with them the entity ID, name,
-  area and history. Now nothing is removed until the file is fixed, and the log
-  says why. `name` and `icon` in an `actuators:` entry must be text.
-
-### Added
-
-- The device page shows the LXP `device_id` as "Model ID", the value the
-  overrides file matches on (#254).
-
 ## [1.3.0] - 2026-12-16
 
 ### Added
@@ -31,10 +12,12 @@ documented in this file.
 - **Switching channels can be a `switch` instead of a `light` (#254)**: a new
   `actuators:` section in `luxor_living_overrides.yaml` declares a channel as
   `switch` (device class `outlet` or `switch`), matched by `address` or by
-  device and `channel`. Dimmers are not affected, and nothing changes without
+  device and `channel`. `channel` counts from 1, as LUXORplug and the device
+  label do. Dimmers are not affected, and nothing changes without
   the section. A switched channel gets a new entity ID, so point dashboards and
   automations at it. The old `light` entry is removed from the entity registry
-  at the next start. Diagnostics count the `actuators` entries.
+  at the next start. Diagnostics count the `actuators` entries. The device page
+  shows the LXP `device_id` as "Model ID", the value the file matches on.
 
 ### Changed
 
@@ -50,6 +33,13 @@ documented in this file.
 
 ### Fixed
 
+- **A broken overrides file no longer deletes switch entities**: with a YAML
+  error, or an unusable `actuators:` entry (a typo in `platform`, `channel: 0`),
+  the channels fall back to lights. Nothing is removed from the entity registry
+  until the file is fixed, and the log says why. `name` and `icon` in an
+  `actuators:` entry must be text.
+- The push webhook uses the `token` method when the options were never saved, as
+  the options form shows, instead of rejecting every request (#279).
 - A second LXP upload shortly after the first no longer overwrites the stored file.
 - The health endpoint lists the configured gateways and reports a disconnected one.
 - All auto-discovered sensors are saved, not only the first.
