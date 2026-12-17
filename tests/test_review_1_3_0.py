@@ -1,14 +1,24 @@
 """Property tests from the 1.3.0 feature code review (setpoint limits, actuator overrides)."""
 
+from unittest.mock import MagicMock
+
 import pytest
+from homeassistant.const import Platform
+from homeassistant.helpers import entity_registry as er
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.luxor_living import (
+    _async_remove_stale_light_switch_entries,
+)
 from custom_components.luxor_living.climate import (
     DEFAULT_MAX_TEMP,
     DEFAULT_MIN_TEMP,
     setpoint_limits,
 )
+from custom_components.luxor_living.const import DOMAIN
+from custom_components.luxor_living.mapped_entity import MappedEntity
 from custom_components.luxor_living.override_handler import OverrideHandler
 
 scalars = st.one_of(
@@ -86,3 +96,65 @@ def test_device_id_entry_does_not_match_a_device_without_name(name):
 @pytest.mark.parametrize("value", [float("inf"), float("-inf"), 1e400])
 def test_setpoint_limits_survives_a_float_that_is_not_an_integer(value):
     assert setpoint_limits({"minSollwert": value, "maxSollwert": 15}) == (5.0, 32.0)
+
+
+# ── stale registry cleanup against the real entity registry ──
+
+
+def _mapper(platform: Platform, unique_id: str = "dev_0_4096"):
+    entity = MappedEntity(
+        platform=platform,
+        unique_id=unique_id,
+        name="Utility Socket",
+        device_name="Test Device",
+        device_id="dev_0",
+        entity_type=platform.value,
+        datapoints={},
+        attributes={},
+        parameters={},
+    )
+    mapper = MagicMock()
+    mapper.get_entities_by_platform.side_effect = lambda p: [entity] if p == platform else []
+    return mapper
+
+
+async def test_cleanup_only_touches_this_config_entry(hass):
+    own = MockConfigEntry(domain=DOMAIN)
+    other = MockConfigEntry(domain=DOMAIN)
+    own.add_to_hass(hass)
+    other.add_to_hass(hass)
+    registry = er.async_get(hass)
+    registry.async_get_or_create("light", DOMAIN, "dev_0_4096", config_entry=own)
+    registry.async_get_or_create("light", DOMAIN, "dev_0_4096_b", config_entry=other)
+    removed = await _async_remove_stale_light_switch_entries(hass, own, _mapper(Platform.SWITCH))
+    assert removed == 1
+    assert registry.async_get_entity_id("light", DOMAIN, "dev_0_4096") is None
+    assert registry.async_get_entity_id("light", DOMAIN, "dev_0_4096_b") is not None
+
+
+async def test_cleanup_is_idempotent_and_keeps_the_target(hass):
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    registry.async_get_or_create("light", DOMAIN, "dev_0_4096", config_entry=entry)
+    switch = registry.async_get_or_create(
+        "switch", DOMAIN, "dev_0_4096", config_entry=entry, suggested_object_id="socket"
+    )
+    mapper = _mapper(Platform.SWITCH)
+    assert await _async_remove_stale_light_switch_entries(hass, entry, mapper) == 1
+    assert await _async_remove_stale_light_switch_entries(hass, entry, mapper) == 0
+    assert registry.async_get(switch.entity_id) is not None
+
+
+@pytest.mark.xfail(strict=True, reason="review D1: fix in task 6")
+async def test_cleanup_keeps_the_other_domain_when_the_overrides_could_not_be_trusted(hass):
+    """A broken overrides file must not delete the entities a user declared (review D1)."""
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    registry.async_get_or_create("switch", DOMAIN, "dev_0_4096", config_entry=entry)
+    removed = await _async_remove_stale_light_switch_entries(
+        hass, entry, _mapper(Platform.LIGHT), overrides_trusted=False
+    )
+    assert removed == 0
+    assert registry.async_get_entity_id("switch", DOMAIN, "dev_0_4096") is not None
