@@ -6,6 +6,10 @@ DOMAIN = "luxor_living"
 
 # Configuration
 CONF_LXP_FILE = "lxp_file"
+# Optional variant of CONF_LXP_FILE: the name of the project file as stored on
+# the gateway. When present, the project is downloaded from
+# GET /rest/project/<name> instead of reading CONF_LXP_FILE from disk.
+CONF_LXP_PROJECT = "lxp_project"
 CONF_SIMULATION_MODE = "simulation_mode"
 CONF_CONNECTION_TYPE = "connection_type"
 CONF_USERNAME = "username"

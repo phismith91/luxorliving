@@ -51,6 +51,17 @@ class TunnelingError(Exception):
     pass
 
 
+class ProjectFileError(Exception):
+    """Raised when the project file API fails (not an auth problem)."""
+
+
+class ProjectFileUnsupportedError(ProjectFileError):
+    """Raised when the gateway has no project file endpoint (older firmware).
+
+    The caller treats this as "fall back to a manual upload", not as a failure.
+    """
+
+
 class BAOSRestClient:
     """
     REST API Client for Weinzierl BAOS 777.
@@ -383,6 +394,142 @@ class BAOSRestClient:
 
         _LOGGER.debug("Auth headers: Cookie=user=%22...%22, Authorization=Token token=...")
         return headers
+
+    async def list_project_files(self) -> list[dict[str, Any]]:
+        """List the files stored on the gateway.
+
+        ``GET /rest/project`` returns
+        ``{"files": [{"name", "size", "last_mod"}, ...], "space": {...}}``.
+        The listing includes the LXP project file and gateway backups
+        (``*.lxu``); see ``docs/BAOS_ENDPOINTS.md``.
+
+        Returns:
+            The ``files`` list, unchanged, so callers can pick by name.
+
+        Raises:
+            AuthenticationError: not logged in, or the session expired.
+            ProjectFileUnsupportedError: the endpoint does not exist (404).
+            ProjectFileError: any other failure.
+        """
+        self._ensure_authenticated()
+        assert self._session is not None
+
+        url = f"{self.base_url}/rest/project"
+
+        try:
+            async with self._session.get(
+                url, headers=self._get_auth_headers(), timeout=self._timeout
+            ) as response:
+                if response.status == 401:
+                    raise AuthenticationError("Session expired or invalid")
+                if response.status in (403, 404):
+                    # 403 is what this firmware returns without a valid session;
+                    # 404 means the endpoint family is absent.
+                    raise ProjectFileUnsupportedError(
+                        f"Project file listing not available (status {response.status})"
+                    )
+                if response.status != 200:
+                    raise ProjectFileError(
+                        f"Project file listing failed with status {response.status}"
+                    )
+
+                payload = await response.json()
+        except aiohttp.ClientError as err:
+            raise ProjectFileError(f"Network error listing project files: {err}") from err
+
+        files = payload.get("files") if isinstance(payload, dict) else None
+        if not isinstance(files, list):
+            raise ProjectFileError("Project file listing returned no 'files' list")
+        return files
+
+    async def fetch_project_file(self, filename: str) -> bytes:
+        """Download one file from the gateway by name.
+
+        ``GET /rest/project/<url-encoded-name>`` returns the raw bytes as
+        ``application/octet-stream``. The name comes from
+        :meth:`list_project_files`.
+
+        Args:
+            filename: Exact name as listed by the gateway, e.g.
+                ``luxorProject.lxp``.
+
+        Returns:
+            The file content.
+
+        Raises:
+            AuthenticationError: not logged in, or the session expired.
+            ProjectFileUnsupportedError: the endpoint does not exist.
+            ProjectFileError: unknown file, empty body, network or status error.
+        """
+        # Validate the argument before touching session state: an empty name is a
+        # programming error that must be reported as such regardless of login.
+        if not filename:
+            raise ProjectFileError("No filename given")
+
+        self._ensure_authenticated()
+        assert self._session is not None
+
+        # encodeURI() on the UI side: quote everything but RFC 3986 unreserved
+        # characters, so spaces and umlauts in a project name survive.
+        encoded = urllib.parse.quote(filename, safe="")
+        url = f"{self.base_url}/rest/project/{encoded}"
+
+        try:
+            async with self._session.get(
+                url, headers=self._get_auth_headers(), timeout=self._timeout
+            ) as response:
+                if response.status == 401:
+                    raise AuthenticationError("Session expired or invalid")
+                if response.status in (403, 404):
+                    raise ProjectFileUnsupportedError(
+                        f"Project file download not available (status {response.status})"
+                    )
+                if response.status != 200:
+                    raise ProjectFileError(
+                        f"Download of {filename!r} failed with status {response.status}"
+                    )
+                body = await response.read()
+        except aiohttp.ClientError as err:
+            raise ProjectFileError(f"Network error downloading {filename!r}: {err}") from err
+
+        if not body:
+            raise ProjectFileError(f"Gateway returned an empty file for {filename!r}")
+        return body
+
+    async def get_device_info(self) -> dict[str, Any]:
+        """Return the gateway's self-description.
+
+        ``GET /rest/device`` returns
+        ``{"device": {"build_version": "...", "name": "..."}}``. Note there is
+        no ``/rest/device/info`` on the tested firmware.
+
+        Raises:
+            AuthenticationError: not logged in.
+            ProjectFileError: any failure; callers treat this as cosmetic.
+        """
+        self._ensure_authenticated()
+        assert self._session is not None
+
+        url = f"{self.base_url}/rest/device"
+
+        try:
+            async with self._session.get(
+                url, headers=self._get_auth_headers(), timeout=self._timeout
+            ) as response:
+                if response.status == 401:
+                    raise AuthenticationError("Session expired or invalid")
+                if response.status != 200:
+                    raise ProjectFileError(
+                        f"Device info failed with status {response.status}"
+                    )
+                payload = await response.json()
+        except aiohttp.ClientError as err:
+            raise ProjectFileError(f"Network error reading device info: {err}") from err
+
+        device = payload.get("device") if isinstance(payload, dict) else None
+        if not isinstance(device, dict):
+            raise ProjectFileError("Device info returned no 'device' object")
+        return device
 
     @property
     def is_authenticated(self) -> bool:

@@ -84,22 +84,36 @@ class TestLuxorLivingConfigFlow:
     @pytest.mark.asyncio
     @pytest.mark.smoke
     async def test_user_step_show_form(self, mock_hass):
-        """Test showing user form with file selector."""
+        """The entry point is the gateway form, not the file picker.
+
+        Setup downloads the project from the gateway, so no .lxp upload is
+        needed. The upload path remains available at async_step_manual_upload.
+        """
         flow = LuxorLivingConfigFlow()
         flow.hass = mock_hass
 
         result = await flow.async_step_user()
 
         assert result["type"] == "form"
-        assert result["step_id"] == "user"
+        assert result["step_id"] == "gateway_confirm"
+        assert "host" in result["data_schema"].schema
+        assert CONF_LXP_FILE not in result["data_schema"].schema
+
+    @pytest.mark.asyncio
+    async def test_manual_upload_step_show_form(self, mock_hass):
+        """The upload fallback still offers the file picker."""
+        flow = LuxorLivingConfigFlow()
+        flow.hass = mock_hass
+
+        result = await flow.async_step_manual_upload()
+
+        assert result["type"] == "form"
+        assert result["step_id"] == "manual_upload"
         assert CONF_LXP_FILE in result["data_schema"].schema
-        # FileSelector sollte vorhanden sein
-        schema_key = list(result["data_schema"].schema.keys())[0]
-        assert str(schema_key) == CONF_LXP_FILE
 
     @pytest.mark.asyncio
     async def test_user_step_file_not_found(self, mock_hass, mock_file_upload):
-        """Test user step with file upload error."""
+        """Uploading a file that cannot be read reports file_not_found."""
         flow = LuxorLivingConfigFlow()
         flow.hass = mock_hass
 
@@ -109,29 +123,39 @@ class TestLuxorLivingConfigFlow:
         ) as mock_upload:
             mock_upload.side_effect = OSError("File not found")
 
-            result = await flow.async_step_user({CONF_LXP_FILE: "019b336bd0ef4a4b"})
+            result = await flow.async_step_manual_upload({CONF_LXP_FILE: "019b336bd0ef4a4b"})
 
         assert result["type"] == "form"
         assert result["errors"]["base"] == "file_not_found"
 
     @pytest.mark.asyncio
     async def test_user_step_valid_file(self, mock_hass, mock_lxp_parser, mock_file_upload):
-        """Test user step with valid LXP file upload."""
+        """A valid LXP upload creates the entry using the captured gateway."""
         flow = LuxorLivingConfigFlow()
         flow.hass = mock_hass
+        # The gateway details come from the earlier gateway_confirm step.
+        flow._gateway = {
+            "host": "192.168.1.3",
+            CONF_CONNECTION_TYPE: CONNECTION_TYPE_TUNNELING,
+            "username": "admin",
+            "password": "admin",
+        }
 
         with patch("custom_components.luxor_living.config_flow.shutil.copy"):
             with patch("pathlib.Path.exists", return_value=True):
                 with patch("pathlib.Path.is_file", return_value=True):
-                    result = await flow.async_step_user({CONF_LXP_FILE: "019b336bd0ef4a4b"})
+                    result = await flow.async_step_manual_upload(
+                        {CONF_LXP_FILE: "019b336bd0ef4a4b"}
+                    )
 
-        assert result["type"] == "form"
-        assert result["step_id"] == "gateway"
+        assert result["type"] == "create_entry"
+        assert result["data"]["host"] == "192.168.1.3"
+        assert result["data"][CONF_LXP_FILE].endswith(".lxp")
         assert flow._project_name == "Test Project"
 
     @pytest.mark.asyncio
     async def test_user_step_invalid_lxp(self, mock_hass, mock_lxp_parser, mock_file_upload):
-        """Test user step with invalid LXP file content."""
+        """An unparsable upload reports invalid_lxp."""
         flow = LuxorLivingConfigFlow()
         flow.hass = mock_hass
 
@@ -141,7 +165,9 @@ class TestLuxorLivingConfigFlow:
         with patch("custom_components.luxor_living.config_flow.shutil.copy"):
             with patch("pathlib.Path.exists", return_value=True):
                 with patch("pathlib.Path.is_file", return_value=True):
-                    result = await flow.async_step_user({CONF_LXP_FILE: "019b336bd0ef4a4b"})
+                    result = await flow.async_step_manual_upload(
+                        {CONF_LXP_FILE: "019b336bd0ef4a4b"}
+                    )
 
         assert result["type"] == "form"
         assert result["errors"]["base"] == "invalid_lxp"
@@ -232,25 +258,26 @@ class TestLuxorLivingConfigFlow:
 
     @pytest.mark.asyncio
     async def test_full_flow_with_file_selector(self, mock_hass, mock_lxp_parser, mock_file_upload):
-        """Test complete flow from file upload to entry creation."""
+        """Complete legacy upload flow: pick a file, then configure the gateway."""
         flow = LuxorLivingConfigFlow()
         flow.hass = mock_hass
 
-        # Step 1: Show user form
-        result = await flow.async_step_user()
+        # Step 1: Show the upload form (the fallback branch)
+        result = await flow.async_step_manual_upload()
         assert result["type"] == "form"
-        assert result["step_id"] == "user"
+        assert result["step_id"] == "manual_upload"
 
         # Step 2: Submit file upload (with file ID from FileSelector)
+        flow._gateway = {"host": "192.168.1.3"}
         with patch("custom_components.luxor_living.config_flow.shutil.copy"):
             with patch("pathlib.Path.exists", return_value=True):
                 with patch("pathlib.Path.is_file", return_value=True):
-                    result = await flow.async_step_user(
+                    result = await flow.async_step_manual_upload(
                         {CONF_LXP_FILE: "019b336bd0ef4a4b4b3318d08a60e437"}
                     )
 
-        assert result["type"] == "form"
-        assert result["step_id"] == "gateway"
+        # manual_upload creates the entry directly with the captured gateway.
+        assert result["type"] == "create_entry"
 
         # Step 3: Submit gateway config
         with patch.object(flow, "_validate_credentials", return_value=True):
