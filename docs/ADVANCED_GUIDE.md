@@ -85,9 +85,8 @@ Configure `push_auth_method` in the options:
 | `bearer` | Sender must include `Authorization: Bearer <your_token>` header                                  |
 | `hmac`   | Sender must include `X-LUXOR-PUSH-SIGNATURE: <hex>`. See below for how the signature is computed |
 
-The `push_auth_method` default is `token` in the options form. An entry whose
-options were never saved has no method configured, and the webhook rejects every
-request with `403` until you open **Configure** and submit the form.
+The default is `token`, also for an entry whose options were never saved. Without
+a configured `push_token` the webhook answers `403`.
 
 **HMAC signature.** The integration parses the JSON body and signs
 `json.dumps(payload, sort_keys=True)` (Python's default separators) with

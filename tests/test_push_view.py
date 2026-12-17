@@ -657,3 +657,20 @@ async def test_push_view_rejects_entry_of_another_integration():
     resp = await LuxorLivingPushView(hass).post(req)
 
     assert resp.status == 404
+
+
+async def test_push_view_uses_form_default_token_method_without_saved_options():
+    """The options form shows `token` as default, so an unsaved entry must accept it (#279)."""
+    view, _entry, gateway = _make_view(entry_data={"push_token": "secret"})
+    payload = {"entry_id": "test_entry", "address": "1/2/3", "value": True}
+    ok = await view.post(_make_request(payload, {"X-LUXOR-PUSH-TOKEN": "secret"}))
+    assert ok.status == 200
+    wrong = await view.post(_make_request(payload, {"X-LUXOR-PUSH-TOKEN": "nope"}))
+    assert wrong.status == 403
+
+
+async def test_push_view_without_method_and_token_stays_forbidden():
+    view, _entry, _gateway = _make_view(entry_data={})
+    payload = {"entry_id": "test_entry", "address": "1/2/3", "value": True}
+    response = await view.post(_make_request(payload, {"X-LUXOR-PUSH-TOKEN": ""}))
+    assert response.status == 403

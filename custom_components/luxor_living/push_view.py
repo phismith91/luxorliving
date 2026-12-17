@@ -86,11 +86,15 @@ class LuxorLivingPushView(HomeAssistantView):
         options_token = state.entry.options.get("push_token") if state.entry else None
         configured_token = config_token or options_token
 
+        # Same default as the options form: an entry whose options were never saved
         auth_method = (
-            state.entry.data.get("push_auth_method")
-            if state.entry and state.entry.data.get("push_auth_method")
-            else state.entry.options.get("push_auth_method") if state.entry else None
-        ) or "none"
+            (
+                state.entry.data.get("push_auth_method")
+                or state.entry.options.get("push_auth_method")
+            )
+            if state.entry
+            else None
+        ) or "token"
 
         # Token-based (legacy): header X-LUXOR-PUSH-TOKEN must match
         if auth_method == "token":
