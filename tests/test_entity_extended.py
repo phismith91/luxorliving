@@ -91,6 +91,11 @@ class TestDeviceInfo:
         entity = _make_entity()
         assert entity.device_info["manufacturer"] == "Theben"
 
+    def test_device_info_shows_lxp_device_id(self):
+        # The override file matches a channel by this id (#254)
+        entity = _make_entity()
+        assert entity.device_info["model_id"] == entity._mapped_entity.device_id
+
     def test_device_info_uses_mapped_entity_names(self):
         entity = _make_entity()
         assert entity.device_info["name"] == "Test Device"

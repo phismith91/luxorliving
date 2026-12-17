@@ -67,6 +67,8 @@ class LuxorLivingEntity(Entity):
             name=device_name,
             manufacturer="Theben",
             model="LUXORliving",
+            # Shown as "Model ID": the id the overrides file calls `device_id`
+            model_id=device_id,
             hw_version="1.0",
             sw_version="1.0",
         )

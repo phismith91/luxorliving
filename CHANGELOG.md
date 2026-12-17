@@ -5,6 +5,19 @@ documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`actuators:` channel numbers (#254)**: `channel` now counts from 1, as
+  LUXORplug and the device label do. The LXP counts from 0, so before this
+  `channel: 1` selected the second channel. If you used `channel:` in
+  rc.1 or rc.2, add 1 to it. An entry with `channel: 0` is ignored with a
+  warning. Matching by `address` is not affected.
+
+### Added
+
+- The device page shows the LXP `device_id` as "Model ID", the value the
+  overrides file matches on (#254).
+
 ## [1.3.0] - 2026-12-16
 
 ### Added

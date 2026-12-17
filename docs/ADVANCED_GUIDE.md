@@ -186,7 +186,10 @@ actuators:
 - `platform` is `switch` or `light`. Dimmer channels, covers and climate are not
   affected, and an unknown platform is logged and ignored.
 - An entry matches by `address` (the on/off group address), or by `device_id` or
-  `device_name` together with `channel`. The first matching entry wins.
+  `device_name` together with `channel`. `channel` is the number LUXORplug and
+  the device label show, so the first channel is `1`. The first matching entry
+  wins. The `device_id` is shown as "Model ID" on the device page in Home
+  Assistant.
 - Entries that match nothing are logged as warnings. Reload the integration
   after you change the file.
 - Without this section nothing changes. Older versions ignore it.
