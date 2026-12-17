@@ -85,6 +85,12 @@ async def _async_remove_stale_light_switch_entries(
     The unique_id of a channel is the same for light and switch (#254), so an override
     added or removed later would leave an "unavailable" ghost entity behind.
     """
+    if not mapper.override_handler.trusted:
+        _LOGGER.warning(
+            "The overrides file or its 'actuators' section is unusable; "
+            "not removing any light or switch entity until it is fixed"
+        )
+        return 0
     registry = er.async_get(hass)
     removed = 0
     for platform, other in ((Platform.SWITCH, "light"), (Platform.LIGHT, "switch")):

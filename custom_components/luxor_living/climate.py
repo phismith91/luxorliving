@@ -46,7 +46,7 @@ _MAX_SETPOINT_BY_CODE = {
 def _code(parameters: Any, name: str) -> int | None:
     try:
         return int(parameters[name])
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, TypeError, ValueError, OverflowError):  # inf is no code
         return None
 
 

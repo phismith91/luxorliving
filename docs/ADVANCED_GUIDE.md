@@ -198,6 +198,9 @@ actuators:
 > because `light.turn_off` no longer reaches it. The old `light` entry is
 > removed from the entity registry at the next start. Removing the entry from
 > the file later turns the channel back into a light.
+>
+> If the file has a YAML error or an unusable `actuators:` entry, the log says so
+> and no light or switch entity is removed until you fix it.
 
 ---
 

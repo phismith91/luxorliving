@@ -25,6 +25,12 @@ DEFAULT_FILENAMES = [
 ]
 
 
+class LoadedOverrides(dict):
+    """Overrides read from the file. `failed` is True when a file exists but was unusable."""
+
+    failed = False
+
+
 def load_overrides(base_path: Path) -> dict[str, Any]:
     """Load overrides from YAML/JSON located at Home Assistant config path.
 
@@ -34,6 +40,7 @@ def load_overrides(base_path: Path) -> dict[str, Any]:
     Returns:
         dict overrides with keys like 'sensors': [...]. Empty dict if none.
     """
+    failed = False
     for fname in DEFAULT_FILENAMES:
         fpath = base_path / fname
         if not fpath.exists():
@@ -44,7 +51,7 @@ def load_overrides(base_path: Path) -> dict[str, Any]:
                 with fpath.open("r", encoding="utf-8") as fh:
                     data = json.load(fh)
                     _LOGGER.info("Loaded overrides from %s", fpath)
-                    return data if isinstance(data, dict) else {}
+                    return _loaded(data)
             else:
                 if yaml is None:
                     _LOGGER.warning(
@@ -55,8 +62,18 @@ def load_overrides(base_path: Path) -> dict[str, Any]:
                 with fpath.open("r", encoding="utf-8") as fh:
                     data = yaml.safe_load(fh)
                     _LOGGER.info("Loaded overrides from %s", fpath)
-                    return data if isinstance(data, dict) else {}
+                    return _loaded(data)
         except Exception as err:
             _LOGGER.error("Failed to load overrides %s: %s", fpath, err)
+            failed = True
 
-    return {}
+    result = LoadedOverrides()
+    result.failed = failed
+    return result
+
+
+def _loaded(data: Any) -> LoadedOverrides:
+    """An empty file is no overrides; anything else that is not a mapping is a failure."""
+    result = LoadedOverrides(data if isinstance(data, dict) else {})
+    result.failed = data is not None and not isinstance(data, dict)
+    return result
