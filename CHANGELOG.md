@@ -17,7 +17,9 @@ documented in this file.
 ### Removed
 
 - Unused internal code: helper methods on `IntegrationState` and `EntityMapper`,
-  unused constants and an unused config-flow schema.
+  unused constants, an unused config-flow schema, the old `hass.data` fallback
+  in diagnostics, and the unused scripts `scripts/set_tunneling.py` and
+  `scripts/validate_climate_cover.py`.
 
 ## [1.3.0] - 2026-12-16
 

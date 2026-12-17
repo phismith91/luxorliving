@@ -14,8 +14,6 @@ from .const import (
     CONF_PUSH_TOKEN,
     CONF_PUSH_WS_TOKEN,
     CONF_SIMULATION_MODE,
-    DATA_KNX_GATEWAY,
-    DOMAIN,
 )
 
 _REDACTED = "**REDACTED**"
@@ -51,23 +49,12 @@ async def async_get_config_entry_diagnostics(
             "diagnostics_allowed": False,
         }
 
-    # Read integration state from runtime_data (current pattern since refactor).
-    # Fall back to hass.data for tests that still use the old pattern.
+    # Setup stores the integration state on the entry; a failed setup leaves it empty
     state = getattr(entry, "runtime_data", None)
-    if state is not None:
-        knx_gateway = getattr(state, "knx_gateway", None)
-        mapper = getattr(state, "mapper", None)
-        coordinator = getattr(state, "coordinator", None)
-        overrides = getattr(state, "overrides", {})
-    else:
-        try:
-            data = hass.data.get(DOMAIN, {}).get(entry.entry_id, {})
-        except (KeyError, AttributeError):
-            data = {}
-        knx_gateway = data.get(DATA_KNX_GATEWAY)
-        mapper = data.get("mapper")
-        coordinator = data.get("coordinator")
-        overrides = data.get("overrides", {})
+    knx_gateway = getattr(state, "knx_gateway", None)
+    mapper = getattr(state, "mapper", None)
+    coordinator = getattr(state, "coordinator", None)
+    overrides = getattr(state, "overrides", {})
 
     diagnostics: dict[str, Any] = {
         "diagnostics_allowed": True,
