@@ -96,9 +96,3 @@ class TestConstantsDefinition:
         from custom_components.luxor_living.const import DOMAIN
 
         assert DOMAIN == "luxor_living"
-
-    def test_data_coordinator_constant(self):
-        """Test DATA_COORDINATOR constant."""
-        from custom_components.luxor_living.const import DATA_COORDINATOR
-
-        assert DATA_COORDINATOR is not None

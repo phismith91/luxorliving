@@ -5,6 +5,28 @@ documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- The push webhook reads saved options before the entry data, the same order as
+  the options form. A token or method changed in the options now applies.
+- The health endpoint `timestamp` is a UTC date and time (ISO 8601) instead of
+  an internal clock value.
+- The log hint for an `actuators:` entry without a match now says that only
+  light and switch channels are checked.
+
+### Changed
+
+- The architecture diagrams in `docs/` match the current code. The flow diagram
+  now shows the coordinator, circuit breaker, WebSocket push client, overrides
+  and Repairs. A new module diagram shows the dependencies between the modules.
+
+### Removed
+
+- Unused internal code: helper methods on `IntegrationState` and `EntityMapper`,
+  unused constants, an unused config-flow schema, the old `hass.data` fallback
+  in diagnostics, and the unused scripts `scripts/set_tunneling.py` and
+  `scripts/validate_climate_cover.py`.
+
 ## [1.3.0] - 2026-12-16
 
 ### Added

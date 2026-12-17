@@ -499,10 +499,6 @@ class EntityMapper:
         """Get all entities for a specific platform."""
         return [e for e in self.entities if e.platform == platform]
 
-    def get_entity_by_unique_id(self, unique_id: str) -> MappedEntity | None:
-        """Get entity by unique ID."""
-        return next((e for e in self.entities if e.unique_id == unique_id), None)
-
     def get_group_address_label_map(self) -> dict[str, list[str]]:
         """Build a map of KNX group address string → list of labels 'Name (ID)'.
 

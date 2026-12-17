@@ -1,0 +1,56 @@
+@startuml
+title LUXORliving Integration - Modules (custom_components/luxor_living)
+skinparam componentStyle rectangle
+
+package "Home Assistant" {
+  [Config Flow\n(config_flow, repairs)] as CF
+  [Platforms\n(light, switch, cover, climate,\nsensor, binary_sensor, entity)] as Plat
+  [Diagnostics] as Diag
+}
+
+package "luxor_living" {
+  [__init__\n(setup, services)] as Init
+  [IntegrationState] as State
+  [LXP Parser] as LXP
+  [Entity Mapper] as Mapper
+  [OverrideHandler / overrides] as Ovr
+  [Platform Detector] as PD
+  [Coordinator] as Coord
+  [KNX Gateway] as KNX
+  [REST Client (BAOS)] as REST
+  [Circuit Breaker] as CB
+  [Push View (HTTP)] as PV
+  [Push Client (WebSocket)] as PC
+  [Health View] as HV
+}
+
+CF --> LXP
+CF --> REST
+Init --> LXP
+Init --> Mapper
+Init --> KNX
+Init --> Coord
+Init --> State
+Init --> PV : register
+Init --> HV : register
+Init --> PC : start
+Mapper --> LXP
+Mapper --> Ovr
+Mapper --> PD
+Ovr --> PD
+Coord --> KNX
+Plat --> Coord
+Plat --> KNX
+Plat --> Mapper : via entity
+KNX --> REST
+KNX --> CB
+REST --> CB
+PV --> State
+PC ..> State : runtime_data
+HV --> CB
+HV --> LXP
+
+cloud "BAOS REST + KNX/IP" as Dev
+REST --> Dev
+KNX --> Dev : xknx
+@enduml

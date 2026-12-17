@@ -2,7 +2,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from custom_components.luxor_living.const import DATA_KNX_GATEWAY, DOMAIN
+from custom_components.luxor_living.const import DOMAIN
 from custom_components.luxor_living.diagnostics import async_get_config_entry_diagnostics
 
 
@@ -37,15 +37,9 @@ async def test_e2e_diagnostics_consent_flow(mock_config_entry):
     mock_coordinator.update_interval.total_seconds = MagicMock(return_value=30.0)
     mock_coordinator._scan_interval = 30
 
-    hass.data = {
-        DOMAIN: {
-            mock_config_entry.entry_id: {
-                "mapper": mock_mapper,
-                DATA_KNX_GATEWAY: mock_gateway,
-                "coordinator": mock_coordinator,
-            }
-        }
-    }
+    mock_config_entry.runtime_data = MagicMock(
+        knx_gateway=mock_gateway, mapper=mock_mapper, coordinator=mock_coordinator, overrides={}
+    )
 
     diag = await async_get_config_entry_diagnostics(hass, mock_config_entry)
     assert diag["diagnostics_allowed"] is True

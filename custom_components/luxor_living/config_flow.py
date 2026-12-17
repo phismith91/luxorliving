@@ -101,31 +101,6 @@ STEP_GATEWAY_DATA_SCHEMA = vol.Schema(
     }
 )
 
-# Step 2 variant — Routing (no credentials needed)
-STEP_GATEWAY_ROUTING_SCHEMA = vol.Schema(
-    {
-        vol.Required(CONF_HOST, default="192.168.1.3"): selector.TextSelector(
-            selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
-        ),
-        vol.Required(
-            CONF_CONNECTION_TYPE, default=CONNECTION_TYPE_ROUTING
-        ): selector.SelectSelector(
-            selector.SelectSelectorConfig(
-                options=[
-                    selector.SelectOptionDict(
-                        value=CONNECTION_TYPE_TUNNELING, label="Tunneling (BAOS REST API)"
-                    ),
-                    selector.SelectOptionDict(
-                        value=CONNECTION_TYPE_ROUTING, label="Routing (KNX/IP)"
-                    ),
-                ],
-                mode=selector.SelectSelectorMode.LIST,
-            )
-        ),
-        vol.Optional(CONF_SIMULATION_MODE, default=False): bool,
-    }
-)
-
 
 class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for LUXORliving."""

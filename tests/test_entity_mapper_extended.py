@@ -394,15 +394,6 @@ class TestQueryMethods:
         result = self.mapper.get_entities_by_platform(Platform.SWITCH)
         assert all(e.platform == Platform.SWITCH for e in result)
 
-    def test_get_entity_by_unique_id_found(self):
-        entity = self.mapper.entities[0]
-        result = self.mapper.get_entity_by_unique_id(entity.unique_id)
-        assert result is entity
-
-    def test_get_entity_by_unique_id_not_found(self):
-        result = self.mapper.get_entity_by_unique_id("nonexistent")
-        assert result is None
-
     def test_get_group_address_label_map(self):
         ga_map = self.mapper.get_group_address_label_map()
         assert isinstance(ga_map, dict)

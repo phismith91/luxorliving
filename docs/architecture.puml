@@ -1,26 +1,43 @@
 @startuml
-title LUXORliving Integration - High Level
+title LUXORliving Integration - Runtime Flow
 actor "Home Assistant" as HA
-participant "Integration Entrypoint" as Entry
+participant "__init__ (async_setup_entry)" as Entry
 participant "LXP Parser" as LXP
-participant "Entity Mapper" as Mapper
+participant "Entity Mapper\n(+ OverrideHandler)" as Mapper
 participant "KNX Gateway" as KNX
-participant "REST Client (BAOS)" as REST
-participant "Entities" as Ent
-participant "External Push" as Push
+participant "REST Client (BAOS)\n+ Circuit Breaker" as REST
+participant "Push Client (WebSocket)" as WS
+participant "Coordinator" as Coord
+participant "Platforms / Entities" as Ent
+participant "External Push\n(POST /api/luxor_living/push)" as Push
 
-HA -> Entry: setup
-LXP -> Mapper: parse LXP
-Mapper -> Entry: MappedEntity list
-Entry -> KNX: connect
-KNX -> REST: login, enable tunneling (Tunneling only)
+== Setup ==
+HA -> Entry: setup entry
+Entry -> Entry: register health + push views (once)
+Entry -> LXP: parse LXP file
+LXP -> Mapper: parsed project
+Mapper -> Entry: MappedEntity list -> IntegrationState (runtime_data)
+Entry -> KNX: create gateway, load discovered sensors, known GAs
+Entry -> KNX: async_setup
+KNX -> REST: login, enable tunneling (Tunneling only, circuit breaker guarded)
 KNX -> KNX: start xknx (KNX/IP)
-Entry -> Ent: set up platforms
+KNX -> REST: load datapoint mapping
+Entry -> WS: start (only if push_ws_url set)
+Entry -> Coord: first refresh
+Entry -> Ent: forward setup to platforms
 Ent -> KNX: register listeners, read status address once
+
+== Runtime ==
 KNX --> Ent: incoming telegrams
 Ent --> HA: state updates
-Ent -> KNX: commands
-Push -> Entry: POST /api/luxor_living/push
-Entry -> Push: check token, bearer or hmac
-Entry -> KNX: process incoming value
+HA -> Ent: commands
+Ent -> KNX: write telegram
+Coord -> KNX: periodic refresh
+KNX -> HA: Repairs issue after repeated refresh failures
+REST -> HA: Repairs reauth flow on rejected credentials
+
+== Push input ==
+Push -> Entry: POST (auth: token header, bearer or hmac)
+Entry -> KNX: process_incoming_value
+WS --> KNX: process_incoming_value
 @enduml

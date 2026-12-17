@@ -216,7 +216,7 @@ class LuxorLivingLight(LuxorLivingEntity, LightEntity):
                 len(addresses_to_read),
                 ", ".join([f"{GroupAddress(addr)} ({typ})" for addr, typ in addresses_to_read]),
             )
-            for address, address_type in addresses_to_read:
+            for address, _typ in addresses_to_read:
                 await self._knx_gateway.async_read_group_address(address, is_initial=True)
         else:
             _LOGGER.warning(

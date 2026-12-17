@@ -139,39 +139,6 @@ def test_get_entities_by_platform():
             assert light.platform == Platform.LIGHT
 
 
-def test_get_entity_by_unique_id():
-    """Test getting entity by unique ID."""
-    project = MagicMock(spec=LXPProject)
-    project.devices = []
-
-    with patch.object(EntityMapper, "map_all", return_value=[]):
-        mapper = EntityMapper(project)
-
-        mapper.entities = [
-            MappedEntity(
-                platform=Platform.LIGHT,
-                unique_id="unique_123",
-                name="Test Light",
-                device_name="Device",
-                device_id="dev_1",
-                entity_type="light",
-                datapoints={},
-                attributes={},
-                parameters={},
-            ),
-        ]
-
-        # Find by unique_id
-        entity = mapper.get_entity_by_unique_id("unique_123")
-        assert entity is not None
-        assert entity.unique_id == "unique_123"
-        assert entity.name == "Test Light"
-
-        # Not found
-        not_found = mapper.get_entity_by_unique_id("nonexistent")
-        assert not_found is None
-
-
 def test_determine_platform_light():
     """Test _determine_platform for light entities."""
     project = MagicMock(spec=LXPProject)
