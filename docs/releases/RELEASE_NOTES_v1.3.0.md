@@ -1,6 +1,6 @@
 # Release Notes — v1.3.0
 
-Release candidate, 2026-12-16. Full detail per change in
+Release candidate 2, 2026-12-17. Full detail per change in
 [CHANGELOG.md](../../CHANGELOG.md#130---2026-12-16).
 
 ## Added
@@ -19,6 +19,33 @@ Release candidate, 2026-12-16. Full detail per change in
   of a fixed 5 to 35 °C. The usual export gives 6 to 32 °C. Other models keep 5
   to 35 °C. With "off", the channel's own minimum is sent as set point.
 
+## Fixed
+
+- Two LXP uploads close together no longer overwrite each other's file.
+- The health endpoint lists the configured gateways and reports a disconnected
+  one.
+- Every auto-discovered sensor is saved, not only the first. Saving one no
+  longer restarts the gateway connection a second time.
+- A file that is not XML, or names an unknown encoding, shows "invalid LXP file"
+  instead of an unknown error. A rejected upload or an unreadable file shows an
+  error instead of crashing the dialog.
+- An unreachable gateway shows "cannot connect" during setup and
+  re-authentication, not "invalid credentials".
+- A failed start releases the gateway session before Home Assistant retries.
+- The push endpoint answers malformed requests and non-ASCII credentials with a
+  client error, not 500.
+- The push client waits before it reconnects after the server closed the
+  connection.
+
+## Security
+
+- The health endpoint needs an administrator token. If you read it from a
+  monitoring tool, use a long-lived token of an administrator.
+- Diagnostics and logs no longer contain credentials from `push_ws_url`.
+- XML is always parsed with `defusedxml`; the unsafe fallback is gone.
+- The release workflow rejects tag names with shell syntax, and third-party
+  actions are pinned to a commit.
+
 ## If you switch a channel
 
 A channel you declare a `switch` gets a **new entity ID** (`switch.…` instead of
@@ -33,5 +60,7 @@ the channel is a light again.
 - Without an `actuators:` section nothing should change.
 - With one: the channel shows up as a switch, switches on and off, and follows a
   wall switch. The old light is gone.
+- Health endpoint: call it with an administrator token; without one it answers
+  with an error.
 - Heating: the slider range of your climate entity should match the lower and
   upper limit you set in LUXORplug. If it does not, please tell us the values.
