@@ -261,9 +261,7 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    async def async_step_user(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Start at the gateway step: the project is downloaded from it.
 
         The file-picker entry point lives at :meth:`async_step_manual_upload`,
@@ -544,9 +542,7 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             "host": str(self._gateway.get(CONF_HOST, self._discovered_host or "")),
         }
 
-    async def _async_validate_gateway(
-        self, user_input: dict[str, Any]
-    ) -> ConfigFlowResult | None:
+    async def _async_validate_gateway(self, user_input: dict[str, Any]) -> ConfigFlowResult | None:
         """Validate reachability/credentials. Returns a form result on error.
 
         Shared by the download and upload flows so both present identical
@@ -668,9 +664,7 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._gateway["project"] = project
         return content
 
-    async def _async_create_entry_from_gateway(
-        self, gateway: dict[str, Any]
-    ) -> ConfigFlowResult:
+    async def _async_create_entry_from_gateway(self, gateway: dict[str, Any]) -> ConfigFlowResult:
         """Create the config entry from the gateway input plus the project source."""
         await self.async_set_unique_id(gateway[CONF_HOST])
         self._abort_if_unique_id_configured()

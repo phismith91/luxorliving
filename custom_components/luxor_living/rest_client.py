@@ -519,9 +519,7 @@ class BAOSRestClient:
                 if response.status == 401:
                     raise AuthenticationError("Session expired or invalid")
                 if response.status != 200:
-                    raise ProjectFileError(
-                        f"Device info failed with status {response.status}"
-                    )
+                    raise ProjectFileError(f"Device info failed with status {response.status}")
                 payload = await response.json()
         except aiohttp.ClientError as err:
             raise ProjectFileError(f"Network error reading device info: {err}") from err
