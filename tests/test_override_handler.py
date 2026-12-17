@@ -287,6 +287,11 @@ class TestActuatorOverrides:
         assert handler.get_actuator_override("dev_0", "n", 0, 4096) is not None
         assert handler.get_actuator_override("dev_0", "n", 1, 4096) is None
 
+    @pytest.mark.parametrize("channel", [None, "", "x"])
+    def test_channel_without_number_matches_no_entry(self, channel):
+        handler = self._handler({"device_id": "dev_0", "channel": 1, "platform": "switch"})
+        assert handler.get_actuator_override("dev_0", "n", channel, 4096) is None
+
     def test_channel_zero_is_rejected_with_hint(self, caplog):
         handler = self._handler({"device_id": "dev_0", "channel": 0, "platform": "switch"})
         assert handler.get_actuator_override("dev_0", "n", 0, 4096) is None
