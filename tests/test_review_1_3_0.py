@@ -235,3 +235,11 @@ def test_a_bad_entry_warns_once_not_per_channel(caplog):
 def test_group_address_bounds(address, valid):
     handler = OverrideHandler({"actuators": [{"address": address, "platform": "switch"}]})
     assert len(handler._validated_actuator_entries()) == int(valid)
+
+
+@pytest.mark.parametrize(
+    ("min_code", "expected"),
+    [("0", (5.0, 32.0)), ("1", (6.0, 32.0)), ("15", (20.0, 32.0)), ("16", (5.0, 32.0))],
+)
+def test_setpoint_min_code_bounds(min_code, expected):
+    assert setpoint_limits({"minSollwert": min_code, "maxSollwert": "15"}) == expected
