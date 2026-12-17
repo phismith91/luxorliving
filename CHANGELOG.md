@@ -14,6 +14,12 @@ documented in this file.
 - The log hint for an `actuators:` entry without a match now says that only
   light and switch channels are checked.
 
+### Changed
+
+- The architecture diagrams in `docs/` match the current code. The flow diagram
+  now shows the coordinator, circuit breaker, WebSocket push client, overrides
+  and Repairs. A new module diagram shows the dependencies between the modules.
+
 ### Removed
 
 - Unused internal code: helper methods on `IntegrationState` and `EntityMapper`,

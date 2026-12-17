@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -18,6 +19,16 @@ from custom_components.luxor_living.const import (
 )
 from custom_components.luxor_living.diagnostics import async_get_config_entry_diagnostics
 from custom_components.luxor_living.entity_mapper import EntityMapper, MappedEntity
+
+
+def _state(data):
+    """Wrap the fixture dict like the integration state stored on the entry."""
+    return SimpleNamespace(
+        knx_gateway=data.get(DATA_KNX_GATEWAY),
+        mapper=data.get("mapper"),
+        coordinator=data.get("coordinator"),
+        overrides=data.get("overrides", {}),
+    )
 
 
 @pytest.fixture
@@ -143,7 +154,7 @@ def mock_hass_data():
 async def test_diagnostics_basic(mock_config_entry, mock_hass_data):
     """Test basic diagnostics data structure."""
     hass = MagicMock(spec=HomeAssistant)
-    hass.data = {DOMAIN: {mock_config_entry.entry_id: mock_hass_data}}
+    mock_config_entry.runtime_data = _state(mock_hass_data)
 
     diag = await async_get_config_entry_diagnostics(hass, mock_config_entry)
 
@@ -160,7 +171,7 @@ async def test_diagnostics_basic(mock_config_entry, mock_hass_data):
 async def test_diagnostics_password_redaction(mock_config_entry, mock_hass_data):
     """Test that passwords are redacted in diagnostics."""
     hass = MagicMock(spec=HomeAssistant)
-    hass.data = {DOMAIN: {mock_config_entry.entry_id: mock_hass_data}}
+    mock_config_entry.runtime_data = _state(mock_hass_data)
 
     diag = await async_get_config_entry_diagnostics(hass, mock_config_entry)
 
@@ -177,7 +188,7 @@ async def test_diagnostics_password_redaction(mock_config_entry, mock_hass_data)
 async def test_diagnostics_knx_gateway_info(mock_config_entry, mock_hass_data):
     """Test KNX gateway information in diagnostics."""
     hass = MagicMock(spec=HomeAssistant)
-    hass.data = {DOMAIN: {mock_config_entry.entry_id: mock_hass_data}}
+    mock_config_entry.runtime_data = _state(mock_hass_data)
 
     diag = await async_get_config_entry_diagnostics(hass, mock_config_entry)
 
@@ -193,7 +204,7 @@ async def test_diagnostics_knx_gateway_info(mock_config_entry, mock_hass_data):
 async def test_diagnostics_entities(mock_config_entry, mock_hass_data):
     """Test entity information in diagnostics."""
     hass = MagicMock(spec=HomeAssistant)
-    hass.data = {DOMAIN: {mock_config_entry.entry_id: mock_hass_data}}
+    mock_config_entry.runtime_data = _state(mock_hass_data)
 
     diag = await async_get_config_entry_diagnostics(hass, mock_config_entry)
 
@@ -223,7 +234,7 @@ async def test_diagnostics_entities(mock_config_entry, mock_hass_data):
 async def test_diagnostics_devices(mock_config_entry, mock_hass_data):
     """Test device information in diagnostics."""
     hass = MagicMock(spec=HomeAssistant)
-    hass.data = {DOMAIN: {mock_config_entry.entry_id: mock_hass_data}}
+    mock_config_entry.runtime_data = _state(mock_hass_data)
 
     diag = await async_get_config_entry_diagnostics(hass, mock_config_entry)
 
@@ -254,7 +265,7 @@ async def test_diagnostics_devices(mock_config_entry, mock_hass_data):
 async def test_diagnostics_coordinator(mock_config_entry, mock_hass_data):
     """Test coordinator information in diagnostics."""
     hass = MagicMock(spec=HomeAssistant)
-    hass.data = {DOMAIN: {mock_config_entry.entry_id: mock_hass_data}}
+    mock_config_entry.runtime_data = _state(mock_hass_data)
 
     diag = await async_get_config_entry_diagnostics(hass, mock_config_entry)
 
@@ -270,7 +281,7 @@ async def test_diagnostics_coordinator(mock_config_entry, mock_hass_data):
 async def test_diagnostics_overrides(mock_config_entry, mock_hass_data):
     """Test overrides information in diagnostics."""
     hass = MagicMock(spec=HomeAssistant)
-    hass.data = {DOMAIN: {mock_config_entry.entry_id: mock_hass_data}}
+    mock_config_entry.runtime_data = _state(mock_hass_data)
 
     diag = await async_get_config_entry_diagnostics(hass, mock_config_entry)
 
@@ -327,7 +338,7 @@ async def test_diagnostics_gateway_exception(mock_config_entry, mock_hass_data):
     mock_gateway._datapoint_mapping = {1: "dp1", 2: "dp2"}
 
     mock_hass_data[DATA_KNX_GATEWAY] = mock_gateway
-    hass.data = {DOMAIN: {mock_config_entry.entry_id: mock_hass_data}}
+    mock_config_entry.runtime_data = _state(mock_hass_data)
 
     diag = await async_get_config_entry_diagnostics(hass, mock_config_entry)
 
@@ -359,7 +370,7 @@ async def test_diagnostics_entity_limit(mock_config_entry, mock_hass_data):
         )
 
     mock_hass_data["mapper"].entities = entities
-    hass.data = {DOMAIN: {mock_config_entry.entry_id: mock_hass_data}}
+    mock_config_entry.runtime_data = _state(mock_hass_data)
 
     diag = await async_get_config_entry_diagnostics(hass, mock_config_entry)
 
@@ -377,7 +388,7 @@ async def test_diagnostics_coordinator_with_exception(mock_config_entry, mock_ha
     mock_hass_data["coordinator"].last_update_success = False
     mock_hass_data["coordinator"].last_exception = RuntimeError("Connection timeout")
 
-    hass.data = {DOMAIN: {mock_config_entry.entry_id: mock_hass_data}}
+    mock_config_entry.runtime_data = _state(mock_hass_data)
 
     diag = await async_get_config_entry_diagnostics(hass, mock_config_entry)
 
@@ -393,7 +404,7 @@ async def test_diagnostics_without_project(mock_config_entry, mock_hass_data):
     # Remove project from mapper
     mock_hass_data["mapper"]._project = None
 
-    hass.data = {DOMAIN: {mock_config_entry.entry_id: mock_hass_data}}
+    mock_config_entry.runtime_data = _state(mock_hass_data)
 
     diag = await async_get_config_entry_diagnostics(hass, mock_config_entry)
 
@@ -415,7 +426,7 @@ async def test_diagnostics_overrides_counts_actuators(
     """The overrides summary counts `actuators:` entries; a non-list counts as 0 (#254)."""
     overrides = {} if section is None else {"actuators": section}
     hass = MagicMock(spec=HomeAssistant)
-    hass.data = {DOMAIN: {mock_config_entry.entry_id: {**mock_hass_data, "overrides": overrides}}}
+    mock_config_entry.runtime_data = _state({**mock_hass_data, "overrides": overrides})
 
     diag = await async_get_config_entry_diagnostics(hass, mock_config_entry)
 
