@@ -259,16 +259,16 @@ class TestActuatorOverrides:
         handler = self._handler(
             {"device_id": "dev_0", "channel": 1, "platform": "switch", "device_class": "outlet"}
         )
-        result = handler.get_actuator_override("dev_0", "Test Device", 1, 4096)
+        result = handler.get_actuator_override("dev_0", "Test Device", 0, 4096)
         assert result["platform"] == "switch"
         assert result["device_class"] == "outlet"
 
     def test_matches_by_device_name_and_channel(self):
         handler = self._handler({"device_name": "Test Device", "channel": 2, "platform": "switch"})
-        assert handler.get_actuator_override("dev_0", "Test Device", 2, 4096)["platform"] == (
+        assert handler.get_actuator_override("dev_0", "Test Device", 1, 4096)["platform"] == (
             "switch"
         )
-        assert handler.get_actuator_override("dev_0", "Test Device", 1, 4096) is None
+        assert handler.get_actuator_override("dev_0", "Test Device", 2, 4096) is None
 
     @pytest.mark.parametrize("address", ["1/2/3", 2563, "2563"])
     def test_matches_by_address_string_and_int(self, address):
@@ -278,7 +278,24 @@ class TestActuatorOverrides:
 
     def test_channel_string_matches_int(self):
         handler = self._handler({"device_id": "dev_0", "channel": "1", "platform": "switch"})
-        assert handler.get_actuator_override("dev_0", "Test Device", 1, 4096) is not None
+        assert handler.get_actuator_override("dev_0", "Test Device", 0, 4096) is not None
+        assert handler.get_actuator_override("dev_0", "Test Device", "0", 4096) is not None
+
+    def test_channel_counts_from_one_like_luxorplug(self):
+        """The LXP numbers channels from 0, LUXORplug and the device label from 1."""
+        handler = self._handler({"device_id": "dev_0", "channel": 1, "platform": "switch"})
+        assert handler.get_actuator_override("dev_0", "n", 0, 4096) is not None
+        assert handler.get_actuator_override("dev_0", "n", 1, 4096) is None
+
+    @pytest.mark.parametrize("channel", [None, "", "x"])
+    def test_channel_without_number_matches_no_entry(self, channel):
+        handler = self._handler({"device_id": "dev_0", "channel": 1, "platform": "switch"})
+        assert handler.get_actuator_override("dev_0", "n", channel, 4096) is None
+
+    def test_channel_zero_is_rejected_with_hint(self, caplog):
+        handler = self._handler({"device_id": "dev_0", "channel": 0, "platform": "switch"})
+        assert handler.get_actuator_override("dev_0", "n", 0, 4096) is None
+        assert "from 1" in caplog.text
 
     def test_first_matching_entry_wins(self):
         handler = self._handler(

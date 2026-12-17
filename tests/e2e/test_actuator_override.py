@@ -42,7 +42,7 @@ async def test_switch_override_by_channel(tmp_path):
         "actuators": [
             {
                 "device_id": "dev_0",
-                "channel": 1,
+                "channel": 2,  # the builder writes LXP channel 1; LUXORplug counts from 1
                 "platform": "switch",
                 "device_class": "outlet",
                 "name": "Utility Socket",
@@ -82,7 +82,7 @@ async def test_invalid_platform_changes_nothing(tmp_path):
 
 async def test_dimmer_channel_is_not_overridden(tmp_path, caplog):
     caplog.set_level(logging.WARNING)
-    override = {"actuators": [{"device_id": "dev_0", "channel": 1, "platform": "switch"}]}
+    override = {"actuators": [{"device_id": "dev_0", "channel": 2, "platform": "switch"}]}
     mapper = await _mapper(tmp_path, override, roles=DIMMING)
     assert [e.entity_type for e in _channel_entities(mapper)] == ["dimmable_light"]
     assert "dimmer" in caplog.text
@@ -94,10 +94,10 @@ SHARED_GA_LXP = """<?xml version="1.0" encoding="UTF-8"?>
   <devices>
     <device serialNumber="SN0" name="Test Device" appId="18468" address="1.1.1"
             id="dev_0" affected="1">
-      <actuator name="Test Device Ch1" channel="1" id="ch_0" affected="1">
+      <actuator name="Test Device Ch1" channel="0" id="ch_0" affected="1">
         <datapoint address="4096" role="OnOff" id="dp0"/>
       </actuator>
-      <actuator name="Test Device Ch2" channel="2" id="ch_1" affected="1">
+      <actuator name="Test Device Ch2" channel="1" id="ch_1" affected="1">
         <datapoint address="4096" role="OnOff" id="dp1"/>
       </actuator>
     </device>
@@ -120,4 +120,4 @@ async def test_shared_group_address_keeps_unique_ids_apart(tmp_path):
     assert len(ids) == len(set(ids)) == 2
     by_platform = {e.platform: e.unique_id for e in _channel_entities(mapper)}
     assert by_platform[Platform.LIGHT] == "dev_0_4096"
-    assert by_platform[Platform.SWITCH] == "dev_0_4096_ch2"
+    assert by_platform[Platform.SWITCH] == "dev_0_4096_ch1"

@@ -111,7 +111,7 @@ Two examples:
 # Make a switching channel a switch (for example a socket) instead of a light
 actuators:
   - device_name: "Cellar"
-    channel: 1
+    channel: 1 # as LUXORplug shows it, the first channel is 1
     platform: switch
     device_class: outlet
     name: "Utility Socket"

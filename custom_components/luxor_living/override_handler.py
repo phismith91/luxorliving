@@ -15,6 +15,14 @@ from .platform_detector import PlatformDetector
 _LOGGER = logging.getLogger(__name__)
 
 
+def _label(lxp_channel: int | str | None) -> str | None:
+    """Channel number as LUXORplug shows it (the LXP counts from 0)."""
+    try:
+        return str(int(lxp_channel) + 1)
+    except (TypeError, ValueError):
+        return None
+
+
 class OverrideHandler:
     """Handles application of user-defined sensor overrides.
 
@@ -103,6 +111,13 @@ class OverrideHandler:
         has_device = (ov.get("device_id") or ov.get("device_name")) and ov.get(
             "channel"
         ) is not None
+        if has_device and str(ov["channel"]).strip() == "0":
+            _LOGGER.warning(
+                "Override 'actuators' entry %d: channel counts from 1, as in LUXORplug, "
+                "ignoring it",
+                index,
+            )
+            return None
         if address is None and not has_device:
             _LOGGER.warning(
                 "Override 'actuators' entry %d needs an address, or device_id/device_name "
@@ -155,7 +170,8 @@ class OverrideHandler:
                 matched = entry["address"] == control_address
             else:
                 same_device = entry["device_id"] == device_id or entry["device_name"] == device_name
-                matched = same_device and entry["channel"] == str(channel)
+                # The LXP counts channels from 0, LUXORplug and the device label from 1
+                matched = same_device and entry["channel"] == _label(channel)
             if matched:
                 self._matched_actuator_entries.add(entry["index"])
                 return {k: entry[k] for k in ("platform", "device_class", "name", "icon")}
