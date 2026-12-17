@@ -203,6 +203,7 @@ class OverrideHandler:
             if entry["index"] not in self._matched_actuator_entries:
                 _LOGGER.warning(
                     "Override 'actuators' entry %d matched no actuator channel "
+                    "that can be a light or switch "
                     "(address=%s, device_id=%s, device_name=%s, channel=%s)",
                     entry["index"],
                     entry["address"],

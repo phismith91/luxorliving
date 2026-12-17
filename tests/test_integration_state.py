@@ -78,30 +78,6 @@ class TestIntegrationState:
         assert state.coordinator is mock_coordinator
         assert state.entry is mock_entry
 
-    def test_is_ready_false(self, mock_mapper, mock_config, mock_overrides):
-        """Test is_ready returns False when not fully initialized."""
-        state = IntegrationState(
-            mapper=mock_mapper,
-            config=mock_config,
-            overrides=mock_overrides,
-        )
-
-        assert not state.is_ready
-
-    def test_is_ready_true(
-        self, mock_mapper, mock_config, mock_overrides, mock_knx_gateway, mock_coordinator
-    ):
-        """Test is_ready returns True when fully initialized."""
-        state = IntegrationState(
-            mapper=mock_mapper,
-            config=mock_config,
-            overrides=mock_overrides,
-            knx_gateway=mock_knx_gateway,
-            coordinator=mock_coordinator,
-        )
-
-        assert state.is_ready
-
     def test_get_entity_count(self, mock_mapper, mock_config, mock_overrides):
         """Test get_entity_count returns correct count."""
         state = IntegrationState(
@@ -135,27 +111,3 @@ class TestIntegrationState:
 
         with pytest.raises(RuntimeError, match="Gateway not initialized"):
             state.get_gateway_or_raise()
-
-    def test_get_coordinator_or_raise_success(
-        self, mock_mapper, mock_config, mock_overrides, mock_coordinator
-    ):
-        """Test get_coordinator_or_raise returns coordinator when initialized."""
-        state = IntegrationState(
-            mapper=mock_mapper,
-            config=mock_config,
-            overrides=mock_overrides,
-            coordinator=mock_coordinator,
-        )
-
-        assert state.get_coordinator_or_raise() is mock_coordinator
-
-    def test_get_coordinator_or_raise_fails(self, mock_mapper, mock_config, mock_overrides):
-        """Test get_coordinator_or_raise raises when coordinator not initialized."""
-        state = IntegrationState(
-            mapper=mock_mapper,
-            config=mock_config,
-            overrides=mock_overrides,
-        )
-
-        with pytest.raises(RuntimeError, match="Coordinator not initialized"):
-            state.get_coordinator_or_raise()

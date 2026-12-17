@@ -64,24 +64,12 @@ DEFAULT_DISCOVERY_TIMEOUT = 2.0  # seconds
 CONNECTION_TYPE_TUNNELING = "tunneling"
 CONNECTION_TYPE_ROUTING = "routing"
 
-# LXP Project
-LXP_NAMESPACE = "{http://www.luxor.de/LuxorPlug}"
-
-# Entity naming
-ATTR_ROOM = "room"
-ATTR_FUNCTION = "function"
-ATTR_DEVICE = "device"
-
 # Push / Webhook options
 CONF_PUSH_TOKEN = "push_token"
 CONF_PUSH_WS_URL = "push_ws_url"
 CONF_PUSH_WS_TOKEN = "push_ws_token"
 # Push auth method: none | token | bearer | hmac
 CONF_PUSH_AUTH_METHOD = "push_auth_method"
-PUSH_AUTH_NONE = "none"
-PUSH_AUTH_TOKEN = "token"
-PUSH_AUTH_BEARER = "bearer"
-PUSH_AUTH_HMAC = "hmac"
 
 # Diagnostics consent option
 CONF_ALLOW_DIAGNOSTICS = "allow_diagnostics"
@@ -89,4 +77,3 @@ DEFAULT_ALLOW_DIAGNOSTICS = False
 
 # KNX Gateway
 DATA_KNX_GATEWAY = "knx_gateway"
-DATA_COORDINATOR = "coordinator"

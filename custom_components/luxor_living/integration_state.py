@@ -41,15 +41,6 @@ class IntegrationState:
     push_client: Any | None = None
 
     @property
-    def is_ready(self) -> bool:
-        """Check if integration is fully initialized.
-
-        Returns:
-            True if gateway and coordinator are both initialized
-        """
-        return self.knx_gateway is not None and self.coordinator is not None
-
-    @property
     def entity_count(self) -> int:
         """Total number of mapped entities."""
         return len(self.mapper.entities)
@@ -66,16 +57,3 @@ class IntegrationState:
         if self.knx_gateway is None:
             raise RuntimeError("KNX Gateway not initialized - setup incomplete")
         return self.knx_gateway
-
-    def get_coordinator_or_raise(self) -> LuxorLivingCoordinator:
-        """Get coordinator or raise if not initialized.
-
-        Returns:
-            Coordinator instance
-
-        Raises:
-            RuntimeError: If coordinator not yet initialized
-        """
-        if self.coordinator is None:
-            raise RuntimeError("Coordinator not initialized - setup incomplete")
-        return self.coordinator

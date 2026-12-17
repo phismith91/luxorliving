@@ -5,6 +5,20 @@ documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- The push webhook reads saved options before the entry data, the same order as
+  the options form. A token or method changed in the options now applies.
+- The health endpoint `timestamp` is a UTC date and time (ISO 8601) instead of
+  an internal clock value.
+- The log hint for an `actuators:` entry without a match now says that only
+  light and switch channels are checked.
+
+### Removed
+
+- Unused internal code: helper methods on `IntegrationState` and `EntityMapper`,
+  unused constants and an unused config-flow schema.
+
 ## [1.3.0] - 2026-12-16
 
 ### Added

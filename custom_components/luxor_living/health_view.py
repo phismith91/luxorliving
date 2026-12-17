@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
+from datetime import datetime, timezone
 from pathlib import Path
 
 from homeassistant.components.http import HomeAssistantView
@@ -52,7 +52,7 @@ class LuxorLivingHealthView(HomeAssistantView):
         try:
             health_data = {
                 "status": "healthy",
-                "timestamp": asyncio.get_running_loop().time(),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
                 "integration": {
                     "name": "LUXORliving",
                     "version": _MANIFEST_VERSION,
@@ -129,7 +129,7 @@ class LuxorLivingHealthView(HomeAssistantView):
                 {
                     "status": "error",
                     "error": str(err),
-                    "timestamp": asyncio.get_running_loop().time(),
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
                 },
                 status=500,
             )

@@ -81,16 +81,16 @@ class LuxorLivingPushView(HomeAssistantView):
 
             return web.json_response({"error": "entry_not_found"}, status=404)
 
-        # Determine configured values (allow in-data or options)
+        # Options win over data, the same order as the options form
         config_token = state.entry.data.get("push_token") if state.entry else None
         options_token = state.entry.options.get("push_token") if state.entry else None
-        configured_token = config_token or options_token
+        configured_token = options_token or config_token
 
         # Same default as the options form: an entry whose options were never saved
         auth_method = (
             (
-                state.entry.data.get("push_auth_method")
-                or state.entry.options.get("push_auth_method")
+                state.entry.options.get("push_auth_method")
+                or state.entry.data.get("push_auth_method")
             )
             if state.entry
             else None
