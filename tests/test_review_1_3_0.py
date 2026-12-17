@@ -146,15 +146,92 @@ async def test_cleanup_is_idempotent_and_keeps_the_target(hass):
     assert registry.async_get(switch.entity_id) is not None
 
 
-@pytest.mark.xfail(strict=True, reason="review D1: fix in task 6")
+class LoadedBroken(dict):
+    failed = True
+
+
 async def test_cleanup_keeps_the_other_domain_when_the_overrides_could_not_be_trusted(hass):
     """A broken overrides file must not delete the entities a user declared (review D1)."""
     entry = MockConfigEntry(domain=DOMAIN)
     entry.add_to_hass(hass)
     registry = er.async_get(hass)
     registry.async_get_or_create("switch", DOMAIN, "dev_0_4096", config_entry=entry)
-    removed = await _async_remove_stale_light_switch_entries(
-        hass, entry, _mapper(Platform.LIGHT), overrides_trusted=False
-    )
+    mapper = _mapper(Platform.LIGHT)
+    mapper.override_handler = OverrideHandler(LoadedBroken())
+    removed = await _async_remove_stale_light_switch_entries(hass, entry, mapper)
     assert removed == 0
     assert registry.async_get_entity_id("switch", DOMAIN, "dev_0_4096") is not None
+
+
+# ── trust flag, text fields and mutation survivors ──
+from pathlib import Path  # noqa: E402
+
+from custom_components.luxor_living.overrides import load_overrides  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    ("text", "failed"),
+    [
+        ("actuators:\n\t- x", True),  # tab: YAML syntax error
+        ("- just\n- a list\n", True),
+        ("", False),  # an emptied file is no overrides
+        ("sensors: []\n", False),
+    ],
+)
+def test_load_overrides_flags_an_unusable_file(tmp_path: Path, text, failed):
+    (tmp_path / "luxor_living_overrides.yaml").write_text(text, encoding="utf-8")
+    result = load_overrides(tmp_path)
+    assert result == {} or "sensors" in result
+    assert result.failed is failed
+
+
+def test_without_a_file_the_overrides_are_trusted(tmp_path: Path):
+    assert load_overrides(tmp_path).failed is False
+
+
+@pytest.mark.parametrize(
+    "actuators",
+    [
+        {"not": "a list"},
+        [{"device_id": "d", "channel": 1, "platform": "Switch"}],  # typo in platform
+        [{"device_id": "d", "channel": 0, "platform": "switch"}],
+        ["text"],
+    ],
+)
+def test_a_bad_actuators_section_makes_the_handler_untrusted(actuators):
+    assert OverrideHandler({"actuators": actuators}).trusted is False
+
+
+def test_a_good_or_missing_actuators_section_is_trusted():
+    assert OverrideHandler({}).trusted is True
+    good = [{"device_id": "d", "channel": 1, "platform": "switch"}]
+    assert OverrideHandler({"actuators": good}).trusted is True
+
+
+def test_text_fields_must_be_text(caplog):
+    entry = {"address": 4096, "platform": "switch", "name": 2, "icon": True}
+    result = OverrideHandler({"actuators": [entry]}).get_actuator_override("d", "n", 0, 4096)
+    assert result["name"] is None and result["icon"] is None
+    assert "must be text" in caplog.text
+
+
+def test_icon_and_name_pass_through():
+    entry = {"address": 4096, "platform": "switch", "name": "Socket", "icon": "mdi:power-socket"}
+    result = OverrideHandler({"actuators": [entry]}).get_actuator_override("d", "n", 0, 4096)
+    assert (result["name"], result["icon"]) == ("Socket", "mdi:power-socket")
+
+
+def test_a_bad_entry_warns_once_not_per_channel(caplog):
+    handler = OverrideHandler({"actuators": [{"platform": "fan", "address": 4096}]})
+    for channel in range(5):
+        handler.get_actuator_override("d", "n", channel, 4096)
+    assert caplog.text.count("unsupported platform") == 1
+
+
+@pytest.mark.parametrize(
+    ("address", "valid"),
+    [("31/7/255", True), ("32/0/0", False), ("0/8/0", False), ("0/0/256", False), ("0/0/0", True)],
+)
+def test_group_address_bounds(address, valid):
+    handler = OverrideHandler({"actuators": [{"address": address, "platform": "switch"}]})
+    assert len(handler._validated_actuator_entries()) == int(valid)

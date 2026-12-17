@@ -12,6 +12,12 @@ documented in this file.
   `channel: 1` selected the second channel. If you used `channel:` in
   rc.1 or rc.2, add 1 to it. An entry with `channel: 0` is ignored with a
   warning. Matching by `address` is not affected.
+- **A broken overrides file no longer deletes switch entities**: with a YAML
+  error, or an unusable `actuators:` entry (a typo in `platform`, `channel: 0`),
+  the channels fall back to lights. Before, the integration then removed their
+  `switch` entries from the entity registry, and with them the entity ID, name,
+  area and history. Now nothing is removed until the file is fixed, and the log
+  says why. `name` and `icon` in an `actuators:` entry must be text.
 
 ### Added
 

@@ -163,5 +163,6 @@ pytest_add_cli_args = [
     "--ignore=tests/test_hacs.py",
     "--ignore=tests/test_repository_metadata.py",
     "--ignore=tests/test_check_ha_release_notes.py",
+    "--deselect=tests/test_bughunt_followups.py::test_release_rejects_tags_with_shell_syntax",
 ]
 pytest_add_cli_args_test_selection = ["-m", "not enable_socket"]

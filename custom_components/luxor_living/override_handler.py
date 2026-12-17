@@ -62,6 +62,7 @@ class OverrideHandler:
         """
         self._overrides = overrides
         self._actuator_entries: list[dict[str, Any]] | None = None
+        self._actuators_valid = True
         self._matched_actuator_entries: set[int] = set()
 
     ACTUATOR_PLATFORMS = ("switch", "light")
@@ -75,13 +76,26 @@ class OverrideHandler:
         raw = self._overrides.get("actuators")
         if raw is not None and not isinstance(raw, list):
             _LOGGER.warning("Override section 'actuators' must be a list, ignoring it")
+            self._actuators_valid = False
             raw = []
         for index, ov in enumerate(raw or []):
             entry = self._validate_actuator_entry(index, ov)
             if entry is not None:
                 entries.append(entry)
+            else:
+                self._actuators_valid = False
         self._actuator_entries = entries
         return entries
+
+    @property
+    def trusted(self) -> bool:
+        """False when the overrides file or its `actuators:` section was (partly) unusable.
+
+        Then the entity mapping may differ from what the user declared, so nothing that
+        deletes user data may rely on it.
+        """
+        self._validated_actuator_entries()
+        return self._actuators_valid and not getattr(self._overrides, "failed", False)
 
     def _validate_actuator_entry(self, index: int, ov: Any) -> dict[str, Any] | None:
         """Return a normalised actuator entry or None (with a warning) if unusable."""
@@ -133,6 +147,12 @@ class OverrideHandler:
                 device_class,
             )
             device_class = None
+        for key in ("name", "icon"):
+            if ov.get(key) is not None and not isinstance(ov[key], str):
+                _LOGGER.warning(
+                    "Override 'actuators' entry %d: %s must be text, ignoring it", index, key
+                )
+                ov = {**ov, key: None}
         return {
             "index": index,
             "address": address,
