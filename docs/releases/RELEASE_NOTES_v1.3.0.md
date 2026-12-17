@@ -1,6 +1,6 @@
 # Release Notes — v1.3.0
 
-Release candidate 2, 2026-12-17. Full detail per change in
+Release candidate 3, 2026-12-17. Full detail per change in
 [CHANGELOG.md](../../CHANGELOG.md#130---2026-12-16).
 
 ## Added
@@ -8,8 +8,10 @@ Release candidate 2, 2026-12-17. Full detail per change in
 - **Switching channels can be a `switch` instead of a `light` (#254)**: add an
   `actuators:` section to `luxor_living_overrides.yaml` to make a channel a
   `switch` (device class `outlet` or `switch`). Match it by `address`, or by
-  `device_name`/`device_id` plus `channel`. Dimmers are not affected, and
-  nothing changes without the section. The overrides file is explained in the
+  `device_name`/`device_id` plus `channel`, where `channel` is the number
+  LUXORplug and the device label show (the first channel is `1`). The device page
+  shows the `device_id` as "Model ID". Dimmers are not affected, and nothing
+  changes without the section. The overrides file is explained in the
   [README](../../README.md#overrides).
 
 ## Changed
@@ -21,6 +23,11 @@ Release candidate 2, 2026-12-17. Full detail per change in
 
 ## Fixed
 
+- A broken overrides file (a YAML error, or an unusable `actuators:` entry) no
+  longer deletes your switch entities. Nothing is removed from the entity
+  registry until the file is fixed, and the log says why.
+- The push webhook accepts the `token` method when you never saved the options,
+  as the options form shows.
 - Two LXP uploads close together no longer overwrite each other's file.
 - The health endpoint lists the configured gateways and reports a disconnected
   one.
@@ -54,12 +61,18 @@ at the new entity, because `light.turn_off` no longer reaches it. The old
 `light` entry is removed at the next start. Remove the entry from the file and
 the channel is a light again.
 
+**If you tried rc.1 or rc.2:** `channel` counted from 0 there, so `channel: 1`
+selected the second channel. It now counts from 1 as in LUXORplug. Add 1 to the
+`channel` of every entry you wrote for rc.1 or rc.2, then restart.
+
 ## Please test
 
 - Install it in HACS with beta versions shown, then restart Home Assistant.
 - Without an `actuators:` section nothing should change.
 - With one: the channel shows up as a switch, switches on and off, and follows a
   wall switch. The old light is gone.
+- With a `channel:` entry from rc.1 or rc.2: after adding 1, the entry matches
+  the channel you meant. The log warns about entries that match nothing.
 - Health endpoint: call it with an administrator token; without one it answers
   with an error.
 - Heating: the slider range of your climate entity should match the lower and
