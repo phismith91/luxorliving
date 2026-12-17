@@ -3,13 +3,12 @@
   "image": "ghcr.io/home-assistant/devcontainer:apps",
   "appPort": ["8123:8123"],
   "postCreateCommand": "scripts/setup",
-  // Podman on SELinux. --network=host is required so the container can reach the
-  // IP1 gateway on 443 (REST) and 3671 (KNX/IP); with host networking the
-  // appPort mapping above is ignored, so HA is reached on localhost:8123.
-  // --userns=keep-id keeps files written into the bind mount owned by the host
-  // UID instead of a subuid. label=disable avoids a workspace relabel; plain
-  // ":Z" on the mount below would relabel the host checkout to container_file_t.
-  "runArgs": ["--network=host", "--userns=keep-id", "--security-opt", "label=disable"],
+  "runArgs": [
+    "--network=host",
+    "--userns=keep-id",
+    "--security-opt",
+    "label=disable"
+  ],
   "extensions": [
     "ms-python.python",
     "github.vscode-pull-request-github",
