@@ -355,11 +355,17 @@ class LXPParser:
         )
 
         if devices_without_datapoints > 0:
-            _LOGGER.warning(
-                "Found %d device(s) without datapoints (%.1f%% of total devices). "
-                "These devices will not create Home Assistant entities.",
+            # Informational, not a defect: spare or not-yet-parameterised
+            # hardware is normal in a LUXORplug project. Logged at INFO so a
+            # healthy import produces no warnings, while still recording that
+            # some devices contribute no entities.
+            _LOGGER.info(
+                "Parsed %d device(s) without datapoints (%.1f%% of %d); "
+                "they create no Home Assistant entities. This is normal for unused "
+                "or not-yet-parameterised hardware.",
                 devices_without_datapoints,
                 (devices_without_datapoints / len(devices) * 100) if devices else 0,
+                len(devices),
             )
 
         return LXPProject(
@@ -424,12 +430,13 @@ class LXPParser:
             if actuator and actuator.datapoints:  # Only include actuators with datapoints
                 actuators.append(actuator)
 
-        # Warn if device has no datapoints
+        # A device without datapoints is normal (spare/unused hardware). The
+        # summary at the end of the parse reports the count, so logging each one
+        # at WARNING made a healthy import look broken.
         if not sensors and not actuators:
-            _LOGGER.warning(
-                "Device '%s' (Address: %s, App ID: %s) has no datapoints configured. "
-                "This device will not create any Home Assistant entities. "
-                "Check KNX programming in LUXORplug.",
+            _LOGGER.debug(
+                "Device '%s' (Address: %s, App ID: %s) has no datapoints; "
+                "it creates no entities.",
                 name,
                 address,
                 app_id,

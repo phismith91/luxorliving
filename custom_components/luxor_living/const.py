@@ -6,6 +6,10 @@ DOMAIN = "luxor_living"
 
 # Configuration
 CONF_LXP_FILE = "lxp_file"
+# Optional variant of CONF_LXP_FILE: the name of the project file as stored on
+# the gateway. When present, the project is downloaded from
+# GET /rest/project/<name> instead of reading CONF_LXP_FILE from disk.
+CONF_LXP_PROJECT = "lxp_project"
 CONF_SIMULATION_MODE = "simulation_mode"
 CONF_CONNECTION_TYPE = "connection_type"
 CONF_USERNAME = "username"
@@ -59,6 +63,12 @@ XKNX_STOP_TIMEOUT = 15  # seconds before a hanging xknx.stop() is abandoned duri
 NOT_CONNECTED_LOG_INTERVAL = 60  # rate-limit "not connected" ERROR log to once per N seconds
 DEFAULT_LOG_LEVEL = "info"
 DEFAULT_DISCOVERY_TIMEOUT = 2.0  # seconds
+
+# Project bundled with the integration. Simulation mode has no gateway to fetch a
+# project from and may have no real .lxp export to hand, so it falls back to
+# this file. It uses the real LXP dialect and covers every supported platform,
+# but describes invented devices and group addresses.
+SAMPLE_PROJECT_FILENAME = "sample_project.lxp"
 
 # KNX Connection Types
 CONNECTION_TYPE_TUNNELING = "tunneling"

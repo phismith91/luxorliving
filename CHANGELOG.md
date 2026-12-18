@@ -31,6 +31,10 @@ documented in this file.
 
 ### Added
 
+- **Config Flow** has been refactored and added support for downloading 
+  the project file from the gateway. Also added devices are listed before
+  they are added and can be edited in advance.
+
 - **Switching channels can be a `switch` instead of a `light` (#254)**: a new
   `actuators:` section in `luxor_living_overrides.yaml` declares a channel as
   `switch` (device class `outlet` or `switch`), matched by `address` or by

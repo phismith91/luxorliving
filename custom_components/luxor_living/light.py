@@ -6,7 +6,8 @@ import asyncio
 import logging
 from typing import Any
 
-from homeassistant.components.light import ATTR_BRIGHTNESS, ColorMode, LightEntity
+from homeassistant.components.light import ColorMode, LightEntity
+from homeassistant.components.light.const import LightEntityStateAttribute
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
@@ -18,6 +19,11 @@ from .entity import LuxorLivingEntity
 from .knx_gateway import LuxorKNXGateway
 
 _LOGGER = logging.getLogger(__name__)
+
+# Service-argument key for brightness. Home Assistant passes the plain string
+# "brightness" in ``kwargs``; the StrEnum compares equal to it.
+# ``ATTR_BRIGHTNESS`` is deprecated.
+_ATTR_BRIGHTNESS = LightEntityStateAttribute.BRIGHTNESS
 
 PARALLEL_UPDATES = 1
 
@@ -405,7 +411,11 @@ class LuxorLivingDimmableLight(LuxorLivingLight):
         Args:
             **kwargs: Additional keyword arguments (brightness, etc.)
         """
-        brightness = kwargs.get(ATTR_BRIGHTNESS)
+        # LightEntityStateAttribute is the supported replacement for the
+        # deprecated ATTR_BRIGHTNESS (removed in HA Core 2028.2.0). It has been
+        # available since 2024.11 and is a StrEnum, so it still compares equal
+        # to the plain "brightness" key HA passes in kwargs.
+        brightness = kwargs.get(_ATTR_BRIGHTNESS)
         if brightness is None:
             brightness = self._last_brightness
 

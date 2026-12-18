@@ -1,8 +1,14 @@
 {
   "name": "LUXORliving Development",
-  "image": "ghcr.io/home-assistant/devcontainer:latest",
+  "image": "ghcr.io/home-assistant/devcontainer:apps",
   "appPort": ["8123:8123"],
   "postCreateCommand": "scripts/setup",
+  "runArgs": [
+    "--network=host",
+    "--userns=keep-id",
+    "--security-opt",
+    "label=disable"
+  ],
   "extensions": [
     "ms-python.python",
     "github.vscode-pull-request-github",

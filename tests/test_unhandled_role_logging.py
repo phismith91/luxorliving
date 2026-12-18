@@ -150,6 +150,51 @@ def test_unknown_sensor_role_emits_warning(caplog):
     ), f"Expected WARNING mentioning '{unknown_role}', got: {warning_messages}"
 
 
+# ── Many unknown channels → a single aggregated WARNING ──────────────────────
+
+
+@pytest.mark.smoke
+def test_many_unknown_channels_produce_one_summary_warning(caplog):
+    """A project full of unrecognised roles must not emit one WARNING per channel."""
+    sensors = [_sensor(f"Taster {i}", [_dp("FutureRoleA")]) for i in range(11)]
+    sensors += [_sensor("Jalousie", [_dp("FutureRoleB")])]
+    dev = _device(sensors=sensors)
+
+    with caplog.at_level(logging.WARNING, logger="custom_components.luxor_living.entity_mapper"):
+        mapper = _mapper(dev)
+
+    assert _user_entities(mapper) == []
+
+    warnings = [r for r in caplog.records if r.levelno >= logging.WARNING]
+    assert len(warnings) == 1, f"Expected 1 summary WARNING, got {len(warnings)}"
+
+    message = warnings[0].getMessage()
+    # The summary must still name every unknown role and count the channels,
+    # otherwise the report is useless for adding the device type.
+    assert "FutureRoleA" in message
+    assert "FutureRoleB" in message
+    assert "12 channel(s)" in message
+
+
+# ── Theben roles that are known but deliberately produce no entity ────────────
+
+
+@pytest.mark.parametrize("role", ["Istwert", "StatusHöhe%", "Scene", "ZentralAus"])
+def test_known_skipped_theben_roles_emit_no_warning(caplog, role):
+    """These roles come from real LUXORplug projects, so they must not be
+    reported as unknown -- that noise is what buried the genuine gaps."""
+    dev = _device(sensors=[_sensor(f"Ch {role}", [_dp(role)])])
+
+    with caplog.at_level(logging.WARNING, logger="custom_components.luxor_living.entity_mapper"):
+        mapper = _mapper(dev)
+
+    assert _user_entities(mapper) == []
+    warnings = [r for r in caplog.records if r.levelno >= logging.WARNING]
+    assert (
+        not warnings
+    ), f"Unexpected WARNING for known role {role}: {[r.message for r in warnings]}"
+
+
 # ── Sanity: known roles still produce entities ────────────────────────────────
 
 

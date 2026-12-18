@@ -238,7 +238,7 @@ class TestLuxorClimate:
             mapped_entity=climate_mapped_entity,
             entry_id="test_entry",
         )
-        entity._attr_target_temperature = 21.0
+        entity._target_temperature = 21.0
         entity.async_write_ha_state = MagicMock()
 
         await entity.async_set_hvac_mode(HVACMode.HEAT)
@@ -277,7 +277,7 @@ class TestLuxorClimate:
             entry_id="test_entry",
         )
         entity.async_write_ha_state = MagicMock()
-        entity._attr_target_temperature = 22.0
+        entity._target_temperature = 22.0
 
         await entity.async_set_hvac_mode(HVACMode.OFF)
         mock_knx_gateway.async_send_telegram.reset_mock()
