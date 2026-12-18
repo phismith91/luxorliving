@@ -100,6 +100,98 @@ class TestLuxorLivingConfigFlow:
         assert CONF_LXP_FILE not in result["data_schema"].schema
 
     @pytest.mark.asyncio
+    @pytest.mark.smoke
+    async def test_gateway_confirm_downloads_without_a_separate_login(self, mock_hass):
+        """One LOGIN per submit: the download doubles as the credential check.
+
+        Validating the connection first and downloading second meant two LOGIN
+        round-trips, which is what made the form feel slow on real hardware.
+        """
+        flow = LuxorLivingConfigFlow()
+        flow.hass = mock_hass
+
+        with (
+            patch.object(
+                flow,
+                "_async_download_project",
+                new=AsyncMock(return_value=b"<project/>"),
+            ) as download,
+            patch.object(flow, "_async_validate_gateway", new=AsyncMock()) as validate,
+            patch.object(flow, "async_set_unique_id", new=AsyncMock()),
+            patch.object(flow, "_abort_if_unique_id_configured"),
+            patch.object(
+                flow,
+                "_async_create_entry_from_gateway",
+                new=AsyncMock(return_value={"type": "create_entry"}),
+            ),
+        ):
+            result = await flow.async_step_gateway_confirm(
+                {
+                    "host": "192.168.1.167",
+                    "username": "admin",
+                    "password": "secret",
+                    CONF_CONNECTION_TYPE: CONNECTION_TYPE_TUNNELING,
+                    CONF_SIMULATION_MODE: False,
+                }
+            )
+
+        assert result == {"type": "create_entry"}
+        assert download.await_count == 1
+        # A second connection probe would mean a second LOGIN round-trip.
+        validate.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_gateway_confirm_simulation_mode_skips_the_download(self, mock_hass):
+        """Simulation must not touch the network, so the form returns instantly."""
+        flow = LuxorLivingConfigFlow()
+        flow.hass = mock_hass
+
+        with (
+            patch("custom_components.luxor_living.config_flow.BAOSRestClient") as client_cls,
+            patch.object(flow, "async_set_unique_id", new=AsyncMock()),
+            patch.object(flow, "_abort_if_unique_id_configured"),
+        ):
+            result = await flow._async_download_project(
+                host="192.0.2.1",
+                username="admin",
+                password="secret",
+                connection_type=CONNECTION_TYPE_TUNNELING,
+                simulation_mode=True,
+            )
+
+        assert result == b""
+        client_cls.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_gateway_confirm_reports_download_failure(self, mock_hass):
+        """A failed download is reported on the form, not silently degraded."""
+        from custom_components.luxor_living.rest_client import ProjectFileError
+
+        flow = LuxorLivingConfigFlow()
+        flow.hass = mock_hass
+
+        with (
+            patch.object(
+                flow,
+                "_async_download_project",
+                new=AsyncMock(side_effect=ProjectFileError("boom")),
+            ),
+            patch.object(flow, "async_set_unique_id", new=AsyncMock()),
+        ):
+            result = await flow.async_step_gateway_confirm(
+                {
+                    "host": "192.168.1.167",
+                    "username": "admin",
+                    "password": "secret",
+                    CONF_CONNECTION_TYPE: CONNECTION_TYPE_TUNNELING,
+                    CONF_SIMULATION_MODE: False,
+                }
+            )
+
+        assert result["type"] == "form"
+        assert result["errors"] == {"base": "download_failed"}
+
+    @pytest.mark.asyncio
     async def test_manual_upload_step_show_form(self, mock_hass):
         """The upload fallback still offers the file picker."""
         flow = LuxorLivingConfigFlow()

@@ -270,7 +270,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             # Create entity mapper
             mapper = EntityMapper(project, overrides=overrides)
             entity_count = len(mapper.entities)
-            _LOGGER.warning("Mapped %d entities from LXP project", entity_count)
+            # Successful mapping is a normal fact, not a problem: WARNING here made
+            # every healthy startup look broken in the HA log.
+            _LOGGER.info("Mapped %d entities from LXP project", entity_count)
 
             # Create type-safe integration state
             state = IntegrationState(

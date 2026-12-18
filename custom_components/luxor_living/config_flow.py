@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import shutil
+from contextlib import suppress
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -287,27 +288,32 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             connection_type = user_input.get(CONF_CONNECTION_TYPE, DEFAULT_CONNECTION_TYPE)
             host = user_input[CONF_HOST]
-
-            # Validate reachability/credentials exactly as the upload path does,
-            # so error messages stay identical between the two flows.
-            validation = await self._async_validate_gateway(user_input)
-            if validation is not None:
-                return validation
+            simulation = user_input.get(CONF_SIMULATION_MODE, False)
 
             # Download the project file. This is the whole point of this step, so
             # failures are surfaced rather than silently degrading to an upload.
+            #
+            # The download logs in and lists the files itself, so it doubles as
+            # the credential check: validating first and downloading second meant
+            # two LOGIN round-trips on every submit, which is what made the form
+            # feel slow against a real gateway.
             try:
                 await self._async_download_project(
                     host=host,
                     username=user_input.get(CONF_USERNAME, DEFAULT_USERNAME),
                     password=user_input.get(CONF_PASSWORD, DEFAULT_PASSWORD),
                     connection_type=connection_type,
+                    simulation_mode=simulation,
                 )
+            except (ConnectionError, TimeoutError) as err:
+                _LOGGER.error("Connection error: %s", err)
+                errors["base"] = "cannot_connect"
             except AuthenticationError:
                 errors["base"] = "invalid_auth"
             except ProjectFileUnsupportedError:
-                # Firmware without the endpoint: send the user to the upload step
-                # with the gateway details already captured, instead of aborting.
+                # Firmware without the endpoint (or routing, which has no REST
+                # API): send the user to the upload step with the gateway details
+                # already captured, instead of aborting the flow.
                 self._gateway = dict(user_input)
                 return await self.async_step_manual_upload()
             except ProjectFileError as err:
@@ -595,7 +601,13 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def _async_download_project(
-        self, *, host: str, username: str, password: str, connection_type: str
+        self,
+        *,
+        host: str,
+        username: str,
+        password: str,
+        connection_type: str,
+        simulation_mode: bool = False,
     ) -> bytes:
         """Download and validate the project file, storing it under .storage.
 
@@ -603,15 +615,29 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         reported while the user is still looking at the form. Writing it to disk
         keeps ``_async_setup_entry`` path-based.
 
+        This is also the credential check: it logs in once and lists the files,
+        so the caller must not validate the connection separately (that would
+        cost a second LOGIN round-trip per submit).
+
         Returns the raw bytes; sets ``self._lxp_file`` and ``self._project_name``.
 
         Raises:
-            AuthenticationError, ProjectFileUnsupportedError, ProjectFileError,
+            ConnectionError/TimeoutError, AuthenticationError,
+            ProjectFileUnsupportedError, ProjectFileError,
             ValueError (not valid LXP XML).
         """
         if connection_type == CONNECTION_TYPE_ROUTING:
             # No REST API on the routing path, so no download: fall back.
             raise ProjectFileUnsupportedError("Project download needs the REST API")
+
+        if simulation_mode:
+            # Simulation accepts anything, by definition: never touch the network,
+            # so the form returns immediately instead of timing out on a host
+            # that is not supposed to exist.
+            self._lxp_file = None
+            self._project_name = None
+            self._downloaded_project = None
+            return b""
 
         session = async_get_clientsession(
             self.hass, verify_ssl=False, ssl_cipher=SSLCipherList.INSECURE
@@ -646,18 +672,20 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 f"gateway ({adapter_host}). Upload the correct file instead."
             )
 
-        # Validate before writing, so a bad download never reaches the storage
-        # directory. The parser is path-based, so use a temporary file.
+        # Validate the download before it reaches the storage directory, then
+        # write it once. The parser takes a path, so hand it a temporary file
+        # and keep that file as the stored project (its name is deterministic).
         tmp_dir = Path(self.hass.config.path(".storage"))
         tmp_path = tmp_dir / f"luxor_living.download.{filename}"
-        await self.hass.async_add_executor_job(tmp_path.write_bytes, content)
         try:
+            await self.hass.async_add_executor_job(tmp_path.write_bytes, content)
             project = await LXPParser.parse_cached(str(tmp_path))
         except (ValueError, OSError) as err:
-            await self.hass.async_add_executor_job(tmp_path.unlink, True)
+            # Never leave an unparsable download behind.
+            with suppress(OSError):
+                await self.hass.async_add_executor_job(tmp_path.unlink)
             raise ValueError(str(err)) from err
 
-        # Same file stays as the stored project; its name is deterministic.
         self._lxp_file = str(tmp_path)
         self._project_name = project.name
         self._downloaded_project = filename

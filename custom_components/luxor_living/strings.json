@@ -2,21 +2,13 @@
   "config": {
     "step": {
       "user": {
-        "title": "LUXORliving - Connect your gateway",
-        "description": "Enter the IP1 gateway details. The integration downloads the project file from the gateway, so no LUXORPlug export is needed. For project: {project_name}",
+        "title": "LUXORliving - LXP Project File",
+        "description": "Browse and select your LXP project file from Theben LUXORPlug",
         "data": {
-          "host": "Gateway IP Address",
-          "username": "Username",
-          "password": "Password",
-          "connection_type": "Connection Type",
-          "simulation_mode": "Simulation Mode"
+          "lxp_file": "LXP Project File"
         },
         "data_description": {
-          "host": "IP address of your Theben LUXORliving IP1 gateway",
-          "username": "REST API username (default: admin)",
-          "password": "REST API password",
-          "connection_type": "KNX connection type (tunneling recommended)",
-          "simulation_mode": "Test mode without real hardware connection"
+          "lxp_file": "Select your .lxp project file using the file browser"
         }
       },
       "gateway_confirm": {
@@ -63,6 +55,13 @@
           "password": "REST API password",
           "connection_type": "KNX connection type (tunneling recommended)",
           "simulation_mode": "Test mode without real hardware connection"
+        }
+      },
+      "zeroconf_confirm": {
+        "title": "LUXORliving Gateway Found",
+        "description": "A LUXORliving KNX/IP gateway was discovered at {host}. Do you want to set it up?",
+        "data": {
+          "host": "Gateway IP Address"
         }
       },
       "reauth_confirm": {

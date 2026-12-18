@@ -150,6 +150,32 @@ def test_unknown_sensor_role_emits_warning(caplog):
     ), f"Expected WARNING mentioning '{unknown_role}', got: {warning_messages}"
 
 
+# ── Many unknown channels → a single aggregated WARNING ──────────────────────
+
+
+@pytest.mark.smoke
+def test_many_unknown_channels_produce_one_summary_warning(caplog):
+    """A project full of unrecognised roles must not emit one WARNING per channel."""
+    sensors = [_sensor(f"Taster {i}", [_dp("Istwert")]) for i in range(11)]
+    sensors += [_sensor("Jalousie", [_dp("StatusHöhe%")])]
+    dev = _device(sensors=sensors)
+
+    with caplog.at_level(logging.WARNING, logger="custom_components.luxor_living.entity_mapper"):
+        mapper = _mapper(dev)
+
+    assert _user_entities(mapper) == []
+
+    warnings = [r for r in caplog.records if r.levelno >= logging.WARNING]
+    assert len(warnings) == 1, f"Expected 1 summary WARNING, got {len(warnings)}"
+
+    message = warnings[0].getMessage()
+    # The summary must still name every unknown role and count the channels,
+    # otherwise the report is useless for adding the device type.
+    assert "Istwert" in message
+    assert "StatusHöhe%" in message
+    assert "12 channel(s)" in message
+
+
 # ── Sanity: known roles still produce entities ────────────────────────────────
 
 

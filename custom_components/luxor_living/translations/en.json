@@ -11,6 +11,34 @@
           "lxp_file": "Select your .lxp project file using the file browser"
         }
       },
+      "gateway_confirm": {
+        "title": "LUXORliving - Connect your gateway",
+        "description": "Enter the IP1 gateway details. The project file is downloaded from the gateway automatically.",
+        "data": {
+          "host": "Gateway IP Address",
+          "username": "Username",
+          "password": "Password",
+          "connection_type": "Connection Type",
+          "simulation_mode": "Simulation Mode"
+        },
+        "data_description": {
+          "host": "IP address of your Theben LUXORliving IP1 gateway",
+          "username": "REST API username (default: admin)",
+          "password": "REST API password",
+          "connection_type": "KNX connection type (tunneling recommended). Routing has no REST API, so it needs a manual upload.",
+          "simulation_mode": "Test mode without real hardware connection"
+        }
+      },
+      "manual_upload": {
+        "title": "LUXORliving - Upload the LXP project file",
+        "description": "Your gateway does not offer the project download endpoint, so upload the .lxp file exported from LUXORPlug instead.",
+        "data": {
+          "lxp_file": "LXP Project File"
+        },
+        "data_description": {
+          "lxp_file": "Select the .lxp project file using the file browser"
+        }
+      },
       "gateway": {
         "title": "LUXORliving - KNX/IP Gateway",
         "description": "Configure your KNX/IP gateway connection and credentials for project: {project_name}",
@@ -60,6 +88,7 @@
       "invalid_auth": "Invalid username or password. Please check your credentials.",
       "file_not_found": "LXP file not found. Please select a valid .lxp file.",
       "invalid_lxp": "Invalid or corrupted LXP file. Please check the file format.",
+      "download_failed": "The project file could not be downloaded from the gateway. Check the connection, or upload the .lxp file instead.",
       "unknown": "Unexpected error occurred"
     },
     "abort": {

@@ -424,12 +424,13 @@ class LXPParser:
             if actuator and actuator.datapoints:  # Only include actuators with datapoints
                 actuators.append(actuator)
 
-        # Warn if device has no datapoints
+        # A device without datapoints is normal (spare/unused hardware). The
+        # summary at the end of the parse reports the count, so logging each one
+        # at WARNING made a healthy import look broken.
         if not sensors and not actuators:
-            _LOGGER.warning(
-                "Device '%s' (Address: %s, App ID: %s) has no datapoints configured. "
-                "This device will not create any Home Assistant entities. "
-                "Check KNX programming in LUXORplug.",
+            _LOGGER.debug(
+                "Device '%s' (Address: %s, App ID: %s) has no datapoints; "
+                "it creates no entities.",
                 name,
                 address,
                 app_id,
