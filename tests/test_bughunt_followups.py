@@ -124,7 +124,7 @@ async def test_config_flow_reports_cannot_connect(step):
     assert result["errors"]["base"] == "cannot_connect"
 
 
-@pytest.mark.parametrize("step", ["async_step_user", "async_step_reconfigure"])
+@pytest.mark.parametrize("step", ["async_step_upload", "async_step_reconfigure"])
 async def test_config_flow_handles_rejected_upload(step):
     """process_uploaded_file raises ValueError for an unknown upload id."""
     flow = LuxorLivingConfigFlow()
@@ -139,7 +139,7 @@ def test_redact_url_hides_unparsable_url():
     assert "secret" not in redact_url("wss://u:secret@host／.invalid/ws")
 
 
-@pytest.mark.parametrize("step", ["async_step_user", "async_step_reconfigure"])
+@pytest.mark.parametrize("step", ["async_step_upload", "async_step_reconfigure"])
 async def test_config_flow_handles_unreadable_file(step):
     flow = LuxorLivingConfigFlow()
     flow.hass = MagicMock()

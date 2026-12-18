@@ -2,6 +2,34 @@
   "config": {
     "step": {
       "user": {
+        "title": "LUXORliving - Woher kommt die Projektdatei?",
+        "description": "Der LUXORliving IP1 kann seine eigene Projektdatei bereitstellen, daher ist in der Regel kein LUXORPlug-Export nötig.",
+        "data": {
+          "project_source": "Quelle der Projektdatei"
+        },
+        "data_description": {
+          "project_source": "Projekt direkt vom Gateway herunterladen oder eine aus LUXORPlug exportierte .lxp-Datei hochladen."
+        }
+      },
+      "download": {
+        "title": "LUXORliving - Gateway verbinden",
+        "description": "Geben Sie Adresse und Zugangsdaten Ihres LUXORliving IP1 an. Die Projektdatei wird vom Gateway heruntergeladen und die Zugangsdaten dabei in einem Schritt geprüft.",
+        "data": {
+          "host": "Gateway IP-Adresse",
+          "username": "Benutzername",
+          "password": "Passwort",
+          "connection_type": "Verbindungstyp",
+          "simulation_mode": "Simulationsmodus"
+        },
+        "data_description": {
+          "host": "IP-Adresse Ihres Theben LUXORliving IP1 Gateways",
+          "username": "REST-API Benutzername (Standard: admin)",
+          "password": "REST-API Passwort",
+          "connection_type": "KNX-Verbindungstyp (Tunneling empfohlen). Routing hat keine REST-API und benötigt daher einen manuellen Upload.",
+          "simulation_mode": "Testmodus ohne echte Hardwareverbindung"
+        }
+      },
+      "upload": {
         "title": "LUXORliving - LXP-Projektdatei",
         "description": "Wählen Sie Ihre LXP-Projektdatei von Theben LUXORPlug aus",
         "data": {
@@ -60,6 +88,7 @@
       "invalid_auth": "Ungültiger Benutzername oder Passwort. Bitte überprüfen Sie Ihre Zugangsdaten.",
       "file_not_found": "LXP-Datei nicht gefunden. Bitte wählen Sie eine gültige .lxp-Datei aus.",
       "invalid_lxp": "Ungültige oder beschädigte LXP-Datei. Bitte überprüfen Sie das Dateiformat.",
+      "download_failed": "Projektdatei konnte nicht vom Gateway heruntergeladen werden. Laden Sie die .lxp-Datei stattdessen hoch.",
       "unknown": "Ein unerwarteter Fehler ist aufgetreten"
     },
     "abort": {

@@ -7,6 +7,11 @@ DOMAIN = "luxor_living"
 # Configuration
 CONF_LXP_FILE = "lxp_file"
 CONF_SIMULATION_MODE = "simulation_mode"
+# Where the project file comes from, asked on the first form of the config flow.
+CONF_PROJECT_SOURCE = "project_source"
+PROJECT_SOURCE_DOWNLOAD = "download"
+PROJECT_SOURCE_UPLOAD = "upload"
+DEFAULT_PROJECT_SOURCE = PROJECT_SOURCE_DOWNLOAD
 CONF_CONNECTION_TYPE = "connection_type"
 CONF_USERNAME = "username"
 CONF_PASSWORD = "password"
