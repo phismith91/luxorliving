@@ -60,6 +60,19 @@ class PlatformDetector:
         # Deliberately set to None so the mapper skips these datapoints cleanly
         # and logs a one-time info message instead of silently dropping them.
         "Scene": None,
+        # Theben "actual value" (actual temperature on Taster/iON channels).
+        # Deliberately None for now: it is usually the *same* value the channel's
+        # climate entity already reports as current_temperature, and the DPT is
+        # not confirmed per device type, so mapping it would create duplicate
+        # entities with a guessed unit. Listing it here marks it as known, which
+        # is what stops it being reported as an unknown role.
+        "Istwert": None,
+        # "StatusHöhe%" is the cover height status (0-100 %) reported alongside
+        # UpDown. The cover entity already tracks its position from its own
+        # UpDown/position datapoints, so this status channel creates no extra
+        # entity -- but naming it here stops it being reported as an unknown
+        # role, which is what buried the genuine gaps in the log.
+        "StatusHöhe%": None,
         # Generic
         "ZentralAus": None,  # Central off, not an entity
         "Panik": None,  # Panic mode, not an entity

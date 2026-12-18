@@ -130,11 +130,18 @@ def _create_climate_entity_sync(
     )
 
 
+# HA 2027.1 renamed the climate temperature attributes to ``native_*`` and
+# deprecated the old names (they stop working in 2027.11). The new attributes do
+# not exist before 2027.1, so pick the names at import time instead of requiring
+# a specific HA version.
+_HAS_NATIVE_TEMPERATURE = hasattr(ClimateEntity, "_attr_native_temperature_unit")
+
+
 class LuxorClimate(ClimateEntity):
     """Representation of a LUXORliving climate device (H6 heating actuator)."""
 
     _attr_has_entity_name = True
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    # Assigned as a plain class attribute further down (after the version check).
     _attr_supported_features = (
         ClimateEntityFeature.TARGET_TEMPERATURE
         | ClimateEntityFeature.TURN_OFF
@@ -186,13 +193,48 @@ class LuxorClimate(ClimateEntity):
         }
 
         # Initialize state
-        self._attr_current_temperature = None
-        self._attr_target_temperature = None
+        self._current_temperature = None
+        self._target_temperature = None
         self._attr_hvac_mode = HVACMode.HEAT
         self._window_contact_open = False
 
         # Listener refs stored for cleanup in async_will_remove_from_hass
         self._knx_listener_refs: list[tuple[int, Any]] = []
+
+    # ── Version-independent temperature state ───────────────────────────────
+    # Kept as plain attributes and published via the property names that the
+    # running HA version expects, so the deprecated ``_attr_current_temperature``
+    # / ``_attr_target_temperature`` writes disappear without breaking < 2027.1.
+
+    @property
+    def current_temperature(self) -> float | None:
+        """Return the measured temperature."""
+        return self._current_temperature
+
+    @property
+    def target_temperature(self) -> float | None:
+        """Return the setpoint."""
+        return self._target_temperature
+
+    @property
+    def native_current_temperature(self) -> float | None:  # pragma: no cover - HA >= 2027.1
+        """Return the measured temperature (native unit variant)."""
+        return self._current_temperature
+
+    @property
+    def native_target_temperature(self) -> float | None:  # pragma: no cover - HA >= 2027.1
+        """Return the setpoint (native unit variant)."""
+        return self._target_temperature
+
+    @property
+    def temperature_unit(self) -> str:
+        """Return the unit of measurement."""
+        return UnitOfTemperature.CELSIUS
+
+    @property
+    def native_temperature_unit(self) -> str:  # pragma: no cover - HA >= 2027.1
+        """Return the unit of measurement (native variant)."""
+        return UnitOfTemperature.CELSIUS
 
     @property
     def available(self) -> bool:
@@ -246,9 +288,21 @@ class LuxorClimate(ClimateEntity):
             self.knx_gateway.register_listener(addr, self._handle_mode_switch_update)
             self._knx_listener_refs.append((addr, self._handle_mode_switch_update))
 
-        # Request initial temperature state — wait up to 5s for KNX connection
+        # Request the initial state *without* blocking platform setup. These are
+        # paced KNX group reads (0.35 s each), so awaiting them here serialised
+        # every entity of the platform and pushed setup past HA's 10 s warning
+        # threshold (measured against the real project). The values arrive as
+        # telegrams and update the state when they land.
         if self.knx_gateway.connected:
-            await self._update_temperature(is_initial=True)
+            initial_read = self._update_temperature(is_initial=True)
+            hass = getattr(self, "hass", None)
+            if hass is not None:
+                hass.async_create_task(
+                    initial_read,
+                    name=f"luxor_living initial read {self._attr_unique_id}",
+                )
+            else:  # not attached to a running HA (unit tests)
+                await initial_read
 
     async def async_will_remove_from_hass(self) -> None:
         """Run when entity is removed from hass."""
@@ -259,13 +313,13 @@ class LuxorClimate(ClimateEntity):
     def _handle_temperature_update(self, group_address: str, value: Any) -> None:
         """Handle actual temperature update received via KNX telegram (DPT 9.001 float)."""
         if isinstance(value, (int, float)):
-            self._attr_current_temperature = float(value)
+            self._current_temperature = float(value)
             self.async_write_ha_state()
 
     def _handle_setpoint_update(self, group_address: str, value: Any) -> None:
         """Handle target setpoint update received via KNX telegram (DPT 9.001 float)."""
         if isinstance(value, (int, float)):
-            self._attr_target_temperature = float(value)
+            self._target_temperature = float(value)
             self.async_write_ha_state()
 
     def _handle_window_contact_update(self, group_address: str, value: Any) -> None:
@@ -317,7 +371,7 @@ class LuxorClimate(ClimateEntity):
                 await self.knx_gateway.async_send_telegram(
                     self._datapoints["Sollwert"], float(temperature), "temperature"
                 )
-                self._attr_target_temperature = temperature
+                self._target_temperature = temperature
                 self.async_write_ha_state()
                 _LOGGER.info("Set temperature for %s to %.1f°C", self.name, temperature)
             else:
@@ -337,16 +391,16 @@ class LuxorClimate(ClimateEntity):
 
         # For H6 there is no explicit on/off control: OFF lowers the bus setpoint
         # to minimum. We remember the user's setpoint (without clobbering
-        # _attr_target_temperature) so HEAT can restore it instead of min_temp.
+        # _target_temperature) so HEAT can restore it instead of min_temp.
         if hvac_mode == HVACMode.OFF:
-            if self._attr_target_temperature is not None:
-                self._setpoint_before_off = self._attr_target_temperature
+            if self._target_temperature is not None:
+                self._setpoint_before_off = self._target_temperature
             if "Sollwert" in self._datapoints:
                 await self.knx_gateway.async_send_telegram(
                     self._datapoints["Sollwert"], float(self._attr_min_temp), "temperature"
                 )
         elif hvac_mode == HVACMode.HEAT:
-            temp = getattr(self, "_setpoint_before_off", None) or self._attr_target_temperature
+            temp = getattr(self, "_setpoint_before_off", None) or self._target_temperature
             await self.async_set_temperature(temperature=temp or 20.0)
             if self._cooling_capable and "UmschaltenHeitzenKühlen" in self._datapoints:
                 ga = self._datapoints["UmschaltenHeitzenKühlen"]

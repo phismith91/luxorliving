@@ -355,11 +355,17 @@ class LXPParser:
         )
 
         if devices_without_datapoints > 0:
-            _LOGGER.warning(
-                "Found %d device(s) without datapoints (%.1f%% of total devices). "
-                "These devices will not create Home Assistant entities.",
+            # Informational, not a defect: spare or not-yet-parameterised
+            # hardware is normal in a LUXORplug project. Logged at INFO so a
+            # healthy import produces no warnings, while still recording that
+            # some devices contribute no entities.
+            _LOGGER.info(
+                "Parsed %d device(s) without datapoints (%.1f%% of %d); "
+                "they create no Home Assistant entities. This is normal for unused "
+                "or not-yet-parameterised hardware.",
                 devices_without_datapoints,
                 (devices_without_datapoints / len(devices) * 100) if devices else 0,
+                len(devices),
             )
 
         return LXPProject(

@@ -128,7 +128,20 @@ class LuxorLivingBinarySensor(LuxorLivingEntity, BinarySensorEntity):
         if knx_gateway:
             self._knx_listener_addr = self._address_status
             knx_gateway.register_listener(self._address_status, self._handle_knx_state)
-            await knx_gateway.async_read_group_address(self._address_status, is_initial=True)
+            # Do not await: paced KNX reads serialised every entity of the
+            # platform and pushed setup past HA's 10 s warning threshold. The
+            # value arrives as a telegram and updates the state when it lands.
+            initial_read = knx_gateway.async_read_group_address(
+                self._address_status, is_initial=True
+            )
+            hass = getattr(self, "hass", None)
+            if hass is not None:
+                hass.async_create_task(
+                    initial_read,
+                    name=f"luxor_living initial read {self._attr_unique_id}",
+                )
+            else:  # not attached to a running HA (unit tests)
+                await initial_read
 
     async def async_will_remove_from_hass(self) -> None:
         """Unregister KNX listener on removal."""
