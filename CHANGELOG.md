@@ -5,6 +5,35 @@ documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **The project file is downloaded from the gateway**: the config flow now asks
+  where the `.lxp` comes from and can fetch it straight from the LUXORliving IP1
+  over its REST API (`GET /rest/project` lists the files, `GET
+  /rest/project/<name>` returns the bytes). A LUXORPlug export is no longer
+  required, which also removes the most common first-install hurdle: the file
+  that was exported on a different machine and never copied over. Downloading
+  is the default; the previous manual upload is still there and is used
+  automatically when the gateway has no project endpoint (older firmware, or
+  routing, which has no REST API). Credentials are verified in the same step as
+  the download, so a wrong password is reported before an entry is created.
+  A download that fails for any other reason shows a dedicated error and a hint
+  to upload the file instead.
+
+- **Developer: Podman harness for manual testing** (`scripts/run_ha_podman.sh`),
+  so the integration can be tried against a real Home Assistant container
+  without a gateway. Not part of the integration itself.
+
+### Changed
+
+- The config flow is split into a source choice plus a `download` step and a
+  `upload` step, with the gateway form shared by both. The entered gateway
+  details are kept when a step is shown again after an error, instead of
+  falling back to the defaults. New strings are translated for de/en/fr.
+- The architecture diagrams in `docs/` match the current code. The flow diagram
+  now shows the coordinator, circuit breaker, WebSocket push client, overrides
+  and Repairs. A new module diagram shows the dependencies between the modules.
+
 ### Fixed
 
 - The push webhook reads saved options before the entry data, the same order as
@@ -13,12 +42,6 @@ documented in this file.
   an internal clock value.
 - The log hint for an `actuators:` entry without a match now says that only
   light and switch channels are checked.
-
-### Changed
-
-- The architecture diagrams in `docs/` match the current code. The flow diagram
-  now shows the coordinator, circuit breaker, WebSocket push client, overrides
-  and Repairs. A new module diagram shows the dependencies between the modules.
 
 ### Removed
 
