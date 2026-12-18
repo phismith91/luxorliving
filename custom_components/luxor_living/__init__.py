@@ -31,6 +31,7 @@ from .const import (
     DEFAULT_PORT,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
+    SAMPLE_PROJECT_FILENAME,
 )
 from .coordinator import LuxorLivingCoordinator
 from .entity_mapper import EntityMapper
@@ -61,6 +62,11 @@ _SERVICE_SCHEMA = vol.Schema(
 # Deterministic on-disk name for a project fetched by entry id, so there is one
 # live file per gateway and it is trivially findable (see async_remove_entry).
 PROJECT_STORAGE_PATH = ".storage/luxor_living.{entry_id}.lxp"
+
+
+def _bundled_sample_project() -> Path:
+    """Return the path of the sample project shipped with the integration."""
+    return Path(__file__).parent / SAMPLE_PROJECT_FILENAME
 
 
 async def _async_fetch_project_to_storage(
@@ -248,8 +254,34 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 entry, data={**entry.data, CONF_LXP_FILE: lxp_file}
             )
 
+    if not lxp_file and simulation_mode:
+        # Simulation has no gateway to fetch a project from, and the user may not
+        # have a real .lxp export to hand (that is the point of simulation). Use
+        # the bundled sample instead of failing setup.
+        #
+        # The bundled path is used directly, never copied into .storage: it lives
+        # inside the integration directory, which async_remove_entry must not
+        # touch, and copying it per entry would leave a stray file behind.
+        sample = _bundled_sample_project()
+        if sample.is_file():
+            lxp_file = str(sample)
+            _LOGGER.info(
+                "Simulation mode without a project file: using the bundled sample "
+                "project (%s). It contains invented devices and group addresses.",
+                sample.name,
+            )
+        else:  # pragma: no cover - only if the package is broken
+            _LOGGER.error(
+                "Simulation mode needs a project, but the bundled sample file %s is "
+                "missing. Reinstall the integration, or select an .lxp file.",
+                sample,
+            )
+
     if not lxp_file:
-        _LOGGER.error("No LXP project configured - setup cannot continue")
+        _LOGGER.error(
+            "No LXP project configured - setup cannot continue. Select an .lxp "
+            "project file, or enable simulation mode to use the bundled sample."
+        )
         return False
 
     # Parse LXP file
@@ -504,10 +536,18 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     if stored:
         candidates.append(Path(stored).expanduser())
 
+    # Never delete a file shipped with the integration: the simulation fallback
+    # points an entry at the bundled sample, which must survive removal.
+    bundled = _bundled_sample_project().resolve()
+
     for path in candidates:
         # Only ever delete inside the HA config directory.
         try:
-            if not path.is_file() or hass.config.path() not in str(path.resolve().parent):
+            resolved = path.resolve()
+            if not path.is_file() or hass.config.path() not in str(resolved.parent):
+                continue
+            if resolved == bundled:
+                _LOGGER.debug("Keeping bundled sample project %s", path)
                 continue
             await hass.async_add_executor_job(path.unlink)
             _LOGGER.info("Removed stored project file %s", path)

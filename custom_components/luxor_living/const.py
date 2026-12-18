@@ -64,6 +64,12 @@ NOT_CONNECTED_LOG_INTERVAL = 60  # rate-limit "not connected" ERROR log to once 
 DEFAULT_LOG_LEVEL = "info"
 DEFAULT_DISCOVERY_TIMEOUT = 2.0  # seconds
 
+# Project bundled with the integration. Simulation mode has no gateway to fetch a
+# project from and may have no real .lxp export to hand, so it falls back to
+# this file. It uses the real LXP dialect and covers every supported platform,
+# but describes invented devices and group addresses.
+SAMPLE_PROJECT_FILENAME = "sample_project.lxp"
+
 # KNX Connection Types
 CONNECTION_TYPE_TUNNELING = "tunneling"
 CONNECTION_TYPE_ROUTING = "routing"

@@ -49,6 +49,15 @@ class PlatformDetector:
         "WindSpeed": Platform.SENSOR,
         "RainVolume": Platform.SENSOR,
         "AirQuality": Platform.SENSOR,
+        # German role names. ROLE_TO_UNIT and ROLE_TO_DEVICE_CLASS already
+        # defined these, but they were missing here, so LUXORplug exports made
+        # with the German UI (the common case for this integration) silently
+        # dropped the channel instead of creating a sensor entity.
+        "Temperatur": Platform.SENSOR,
+        "HelligkeitMitte": Platform.SENSOR,
+        "HelligkeitLinks": Platform.SENSOR,
+        "HelligkeitRechts": Platform.SENSOR,
+        "Windgeschwindigkeit": Platform.SENSOR,
         # Climate-related (future)
         "Setpoint": Platform.CLIMATE,
         # KNX scene addresses (DPT 17.001) carry a raw preset number (1–64) that

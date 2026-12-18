@@ -159,8 +159,63 @@ class TestLuxorLivingConfigFlow:
                 simulation_mode=True,
             )
 
-        assert result == b""
+        # Simulation never contacts the gateway, so no REST client is built.
         client_cls.assert_not_called()
+        # It does return the bundled sample, so setup has a project to map.
+        assert result
+        assert flow._lxp_file is not None
+
+    @pytest.mark.asyncio
+    @pytest.mark.smoke
+    async def test_simulation_mode_uses_the_bundled_sample_project(self, mock_hass):
+        """Simulation has no gateway and may have no .lxp, so it ships a sample.
+
+        Without this, setup aborted with "No LXP project configured" and the
+        entry failed with ConfigEntryError.
+        """
+        from pathlib import Path
+
+        from custom_components.luxor_living.const import SAMPLE_PROJECT_FILENAME
+
+        flow = LuxorLivingConfigFlow()
+        flow.hass = mock_hass
+        mock_hass.async_add_executor_job = AsyncMock(side_effect=lambda f, *a: f(*a))
+
+        content = await flow._async_download_project(
+            host="127.0.0.1",
+            username="admin",
+            password="secret",
+            connection_type=CONNECTION_TYPE_TUNNELING,
+            simulation_mode=True,
+        )
+
+        assert content, "simulation must return the sample project bytes"
+        assert flow._lxp_file is not None
+        assert Path(flow._lxp_file).name == SAMPLE_PROJECT_FILENAME
+        assert Path(flow._lxp_file).is_file()
+        # The project name is read from the sample, so the entry title is useful.
+        assert flow._project_name
+        # No download happened, so there is nothing to re-fetch at setup time.
+        assert flow._downloaded_project is None
+
+    @pytest.mark.asyncio
+    async def test_bundled_sample_project_maps_every_platform(self):
+        """The sample must actually exercise the mapper, not just parse."""
+        from custom_components.luxor_living import _bundled_sample_project
+        from custom_components.luxor_living.entity_mapper import EntityMapper
+        from custom_components.luxor_living.lxp_parser import LXPParser
+
+        project = await LXPParser.parse_cached(str(_bundled_sample_project()))
+        mapper = EntityMapper(project)
+        platforms = {e.platform.value for e in mapper.entities if e.entity_type != "health"}
+
+        assert platforms == {
+            "light",
+            "cover",
+            "binary_sensor",
+            "sensor",
+            "climate",
+        }
 
     @pytest.mark.asyncio
     async def test_gateway_confirm_reports_download_failure(self, mock_hass):

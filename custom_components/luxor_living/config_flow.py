@@ -44,6 +44,7 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_USERNAME,
     DOMAIN,
+    SAMPLE_PROJECT_FILENAME,
 )
 from .lxp_parser import LXPParser
 from .rest_client import (
@@ -634,10 +635,30 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             # Simulation accepts anything, by definition: never touch the network,
             # so the form returns immediately instead of timing out on a host
             # that is not supposed to exist.
-            self._lxp_file = None
-            self._project_name = None
+            #
+            # There is also no gateway to download a project from, and the user
+            # may have no real .lxp export to hand (that is what simulation is
+            # for). Record the bundled sample so the entry is self-describing and
+            # setup has a project to map.
+            sample = Path(__file__).parent / SAMPLE_PROJECT_FILENAME
+            if not sample.is_file():  # pragma: no cover - only if the package is broken
+                _LOGGER.error("Bundled sample project %s is missing", sample.name)
+                raise ProjectFileError(
+                    f"The bundled sample project {sample.name} is missing from the "
+                    "integration package"
+                )
+
+            try:
+                project = await LXPParser.parse_cached(str(sample))
+            except (ValueError, OSError) as err:
+                raise ValueError(str(err)) from err
+
+            self._lxp_file = str(sample)
+            self._project_name = project.name
             self._downloaded_project = None
-            return b""
+            self._gateway["project"] = project
+            _LOGGER.info("Simulation mode: using the bundled sample project %s", sample.name)
+            return await self.hass.async_add_executor_job(sample.read_bytes)
 
         session = async_get_clientsession(
             self.hass, verify_ssl=False, ssl_cipher=SSLCipherList.INSECURE
