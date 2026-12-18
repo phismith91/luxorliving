@@ -21,8 +21,8 @@ documented in this file.
   to upload the file instead.
 
 - **Developer: Podman harness for manual testing** (`scripts/run_ha_podman.sh`),
-  so the integration can be tried against a real Home Assistant container
-  without a gateway. Not part of the integration itself.
+  so the integration can be tried against a real Home Assistant container.
+  Not part of the integration itself.
 
 ### Changed
 
