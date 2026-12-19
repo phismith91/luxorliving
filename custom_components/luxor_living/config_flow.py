@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import shutil
+from contextlib import suppress
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -28,6 +29,7 @@ from .const import (
     CONF_LOG_LEVEL,
     CONF_LXP_FILE,
     CONF_PASSWORD,
+    CONF_PROJECT_SOURCE,
     CONF_SCAN_INTERVAL,
     CONF_SIMULATION_MODE,
     CONF_USERNAME,
@@ -39,16 +41,52 @@ from .const import (
     DEFAULT_HTTP_PORT,
     DEFAULT_LOG_LEVEL,
     DEFAULT_PASSWORD,
+    DEFAULT_PROJECT_SOURCE,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_USERNAME,
     DOMAIN,
+    PROJECT_SOURCE_DOWNLOAD,
+    PROJECT_SOURCE_UPLOAD,
 )
 from .lxp_parser import LXPParser
-from .rest_client import AuthenticationError, BAOSRestClient
+from .rest_client import (
+    AuthenticationError,
+    BAOSRestClient,
+    ProjectFileError,
+    ProjectFileUnsupportedError,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
 STORAGE_PATH = ".storage/luxor_living.{key}.lxp"
+DOWNLOAD_STORAGE_PATH = ".storage/luxor_living.download.{name}"
+
+
+def pick_project_file(names: list[str]) -> str | None:
+    """Pick the LXP project file from a gateway file listing.
+
+    Real installations carry several files: ``luxorProject.lxp``, backups
+    (``*.lxu``), ``dpconfig.json``, ``luxorScenes.lxs`` and ``luxorUsers.lxc``.
+    Only ``.lxp`` is the project, so match the extension case-insensitively and
+    ignore everything else.
+
+    Preference order:
+    1. exactly ``luxorProject.lxp`` (what the IP1 web UI writes);
+    2. otherwise the single ``.lxp`` in the listing;
+    3. ``None`` when there is no ``.lxp``, or more than one and none is the
+       canonical name (ambiguous: the caller asks the user to upload instead).
+    """
+    lxp_names = [n for n in names if n.lower().endswith(".lxp")]
+    if not lxp_names:
+        return None
+
+    canonical = next((n for n in lxp_names if n.lower() == "luxorproject.lxp"), None)
+    if canonical is not None:
+        return canonical
+    if len(lxp_names) == 1:
+        return lxp_names[0]
+    # Several candidates and no canonical name: refuse to guess.
+    return None
 
 
 def save_uploaded_lxp_file(hass: HomeAssistant, uploaded_file_id: str) -> str:
@@ -63,41 +101,33 @@ def save_uploaded_lxp_file(hass: HomeAssistant, uploaded_file_id: str) -> str:
     return storage_path
 
 
-# Step 1: LXP file browser
-STEP_LXP_DATA_SCHEMA = vol.Schema(
+# Screen 0: where does the project come from?
+STEP_PROJECT_SOURCE_DATA_SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_LXP_FILE): selector.FileSelector(
-            selector.FileSelectorConfig(accept=".lxp")
-        ),
-    }
-)
-
-# Step 2: Gateway configuration — Tunneling (with credentials)
-STEP_GATEWAY_DATA_SCHEMA = vol.Schema(
-    {
-        vol.Required(CONF_HOST, default="192.168.1.3"): selector.TextSelector(
-            selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
-        ),
-        vol.Required(CONF_USERNAME, default=DEFAULT_USERNAME): str,
-        vol.Required(CONF_PASSWORD, default=DEFAULT_PASSWORD): selector.TextSelector(
-            selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
-        ),
-        vol.Required(
-            CONF_CONNECTION_TYPE, default=DEFAULT_CONNECTION_TYPE
-        ): selector.SelectSelector(
+        vol.Required(CONF_PROJECT_SOURCE, default=DEFAULT_PROJECT_SOURCE): selector.SelectSelector(
             selector.SelectSelectorConfig(
                 options=[
                     selector.SelectOptionDict(
-                        value=CONNECTION_TYPE_TUNNELING, label="Tunneling (BAOS REST API)"
+                        value=PROJECT_SOURCE_DOWNLOAD,
+                        label="Download from the gateway (recommended)",
                     ),
                     selector.SelectOptionDict(
-                        value=CONNECTION_TYPE_ROUTING, label="Routing (KNX/IP)"
+                        value=PROJECT_SOURCE_UPLOAD,
+                        label="Upload an existing .lxp file",
                     ),
                 ],
                 mode=selector.SelectSelectorMode.LIST,
             )
         ),
-        vol.Optional(CONF_SIMULATION_MODE, default=False): bool,
+    }
+)
+
+# Upload path: LXP file browser
+STEP_LXP_DATA_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_LXP_FILE): selector.FileSelector(
+            selector.FileSelectorConfig(accept=".lxp")
+        ),
     }
 )
 
@@ -112,6 +142,12 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._lxp_file: str | None = None
         self._project_name: str | None = None
         self._discovered_host: str | None = None
+        # Gateway IP read from the uploaded project file. When set, the gateway
+        # form shows it as a locked field instead of asking for it again.
+        self._lxp_gateway_host: str | None = None
+        # Gateway supplied during the flow; set by async_step_download before
+        # falling back to the upload step after a failed download.
+        self._gateway: dict[str, Any] = {}
 
     async def async_step_zeroconf(self, discovery_info: ZeroconfServiceInfo) -> ConfigFlowResult:
         """Handle zeroconf discovery of a KNX/IP gateway."""
@@ -138,13 +174,73 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Handle the initial step - LXP file selection via file browser."""
+        """Screen 0: choose where the LXP project file comes from.
+
+        The gateway can serve its own project file, so downloading it needs no
+        LUXORPlug export. Uploading stays available for older firmware.
+        """
+        if user_input is not None:
+            if user_input.get(CONF_PROJECT_SOURCE) == PROJECT_SOURCE_UPLOAD:
+                return await self.async_step_upload()
+            return await self.async_step_download()
+
+        return self.async_show_form(
+            step_id="user",
+            data_schema=STEP_PROJECT_SOURCE_DATA_SCHEMA,
+        )
+
+    async def async_step_download(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Download path: collect credentials, download the project, create the entry."""
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            # Keep what was entered so a retry (bad credentials, download error)
+            # shows the same values instead of resetting to the defaults.
+            self._gateway = dict(user_input)
+            connection_type = user_input.get(CONF_CONNECTION_TYPE, DEFAULT_CONNECTION_TYPE)
+            try:
+                await self._async_download_project(
+                    host=user_input[CONF_HOST],
+                    username=user_input.get(CONF_USERNAME, DEFAULT_USERNAME),
+                    password=user_input.get(CONF_PASSWORD, DEFAULT_PASSWORD),
+                    connection_type=connection_type,
+                    simulation_mode=user_input.get(CONF_SIMULATION_MODE, False),
+                )
+            except (ConnectionError, TimeoutError) as err:
+                _LOGGER.error("Connection error: %s", err)
+                errors["base"] = "cannot_connect"
+            except AuthenticationError:
+                errors["base"] = "invalid_auth"
+            except ProjectFileUnsupportedError:
+                # No project endpoint (older firmware, or routing without the
+                # REST API): fall back to the manual upload with the gateway
+                # details already captured in self._gateway.
+                return await self.async_step_upload()
+            except ProjectFileError as err:
+                _LOGGER.error("Could not download the project file: %s", err)
+                errors["base"] = "download_failed"
+            except ValueError as err:
+                _LOGGER.error("Downloaded project file is not a valid LXP: %s", err)
+                errors["base"] = "invalid_lxp"
+            else:
+                return await self._async_create_entry(user_input, connection_type=connection_type)
+
+        return self.async_show_form(
+            step_id="download",
+            data_schema=self._gateway_schema(),
+            errors=errors,
+        )
+
+    async def async_step_upload(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Upload path: pick an existing .lxp file, then configure the gateway."""
         errors: dict[str, str] = {}
 
         if user_input is not None:
             lxp_file_id = user_input[CONF_LXP_FILE]
 
-            _LOGGER.debug("📁 Received file input: %s (type: %s)", lxp_file_id, type(lxp_file_id))
+            _LOGGER.debug("Received file input: %s (type: %s)", lxp_file_id, type(lxp_file_id))
 
             # Save uploaded file using Home Assistant's file_upload component
             try:
@@ -158,7 +254,7 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 _LOGGER.error("Failed to save uploaded file: %s", err)
                 errors["base"] = "file_not_found"
                 return self.async_show_form(
-                    step_id="user",
+                    step_id="upload",
                     data_schema=STEP_LXP_DATA_SCHEMA,
                     errors=errors,
                 )
@@ -182,7 +278,7 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["base"] = "invalid_lxp"
 
         return self.async_show_form(
-            step_id="user",
+            step_id="upload",
             data_schema=STEP_LXP_DATA_SCHEMA,
             errors=errors,
         )
@@ -211,7 +307,7 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         errors["base"] = "cannot_connect"
                         return self.async_show_form(
                             step_id="gateway",
-                            data_schema=STEP_GATEWAY_DATA_SCHEMA,
+                            data_schema=self._gateway_schema(),
                             errors=errors,
                             description_placeholders={
                                 "project_name": self._project_name or "Unknown",
@@ -222,7 +318,7 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         errors["base"] = "invalid_auth"
                         return self.async_show_form(
                             step_id="gateway",
-                            data_schema=STEP_GATEWAY_DATA_SCHEMA,
+                            data_schema=self._gateway_schema(),
                             errors=errors,
                             description_placeholders={
                                 "project_name": self._project_name or "Unknown",
@@ -252,47 +348,74 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         errors["base"] = "cannot_connect"
                         return self.async_show_form(
                             step_id="gateway",
-                            data_schema=STEP_GATEWAY_DATA_SCHEMA,
+                            data_schema=self._gateway_schema(),
                             errors=errors,
                             description_placeholders={
                                 "project_name": self._project_name or "Unknown",
                             },
                         )
 
-            # Prevent duplicate entries for the same gateway host
-            await self.async_set_unique_id(user_input[CONF_HOST])
-            self._abort_if_unique_id_configured()
-
-            # Combine LXP file and gateway config
-            connection_type = user_input.get(CONF_CONNECTION_TYPE, DEFAULT_CONNECTION_TYPE)
-            data = {
-                CONF_LXP_FILE: self._lxp_file,
-                CONF_HOST: user_input[CONF_HOST],
-                CONF_USERNAME: user_input.get(CONF_USERNAME, DEFAULT_USERNAME),
-                CONF_PASSWORD: user_input.get(CONF_PASSWORD, DEFAULT_PASSWORD),
-                CONF_CONNECTION_TYPE: connection_type,
-                CONF_SIMULATION_MODE: user_input.get(CONF_SIMULATION_MODE, False),
-            }
-
-            # Create entry
-            return self.async_create_entry(
-                title=f"LUXORliving ({self._project_name})",
-                data=data,
+            return await self._async_create_entry(
+                user_input,
+                connection_type=user_input.get(CONF_CONNECTION_TYPE, DEFAULT_CONNECTION_TYPE),
             )
 
-        # Pre-fill host from zeroconf discovery if available
-        default_host = self._discovered_host or "192.168.1.3"
-        gateway_schema = vol.Schema(
-            {
-                vol.Required(CONF_HOST, default=default_host): selector.TextSelector(
-                    selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
+        return self.async_show_form(
+            step_id="gateway",
+            data_schema=self._gateway_schema(),
+            errors=errors,
+            description_placeholders={
+                "project_name": self._project_name or "Unknown",
+            },
+        )
+
+    def _host_field(self) -> tuple[vol.Marker, Any]:
+        """Host field for the gateway form.
+
+        The uploaded project file names the gateway, so that address is shown
+        read-only (a constant selector renders as a disabled field and submits
+        the value as-is). Without it the field stays editable and pre-filled from
+        zeroconf discovery or the gateway details captured during a download.
+        """
+        if self._lxp_gateway_host:
+            # The default also covers clients that do not submit disabled fields.
+            # The field label comes from the schema key ("host").
+            return (
+                vol.Required(CONF_HOST, default=self._lxp_gateway_host),
+                selector.ConstantSelector(
+                    selector.ConstantSelectorConfig(value=self._lxp_gateway_host)
                 ),
-                vol.Required(CONF_USERNAME, default=DEFAULT_USERNAME): str,
-                vol.Required(CONF_PASSWORD, default=DEFAULT_PASSWORD): selector.TextSelector(
+            )
+
+        default_host = self._gateway.get(CONF_HOST) or self._discovered_host or "192.168.1.3"
+        return (
+            vol.Required(CONF_HOST, default=default_host),
+            selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)),
+        )
+
+    def _gateway_schema(self) -> vol.Schema:
+        """Gateway address, credentials and connection type.
+
+        Pre-fills from zeroconf discovery, or from the gateway details already
+        captured on the download screen when the flow fell back to an upload.
+        The host is locked when the LXP file names the gateway.
+        """
+        gateway = self._gateway
+        host_marker, host_selector = self._host_field()
+        return vol.Schema(
+            {
+                host_marker: host_selector,
+                vol.Required(
+                    CONF_USERNAME, default=gateway.get(CONF_USERNAME, DEFAULT_USERNAME)
+                ): str,
+                vol.Required(
+                    CONF_PASSWORD, default=gateway.get(CONF_PASSWORD, DEFAULT_PASSWORD)
+                ): selector.TextSelector(
                     selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
                 ),
                 vol.Required(
-                    CONF_CONNECTION_TYPE, default=DEFAULT_CONNECTION_TYPE
+                    CONF_CONNECTION_TYPE,
+                    default=gateway.get(CONF_CONNECTION_TYPE, DEFAULT_CONNECTION_TYPE),
                 ): selector.SelectSelector(
                     selector.SelectSelectorConfig(
                         options=[
@@ -307,18 +430,105 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         mode=selector.SelectSelectorMode.LIST,
                     )
                 ),
-                vol.Optional(CONF_SIMULATION_MODE, default=False): bool,
+                vol.Optional(
+                    CONF_SIMULATION_MODE, default=gateway.get(CONF_SIMULATION_MODE, False)
+                ): bool,
             }
         )
 
-        return self.async_show_form(
-            step_id="gateway",
-            data_schema=gateway_schema,
-            errors=errors,
-            description_placeholders={
-                "project_name": self._project_name or "Unknown",
-            },
+    async def _async_create_entry(
+        self, gateway: dict[str, Any], *, connection_type: str
+    ) -> ConfigFlowResult:
+        """Create the config entry from the gateway input plus the project file."""
+        # Prevent duplicate entries for the same gateway host
+        await self.async_set_unique_id(gateway[CONF_HOST])
+        self._abort_if_unique_id_configured()
+
+        data = {
+            CONF_LXP_FILE: self._lxp_file,
+            CONF_HOST: gateway[CONF_HOST],
+            CONF_USERNAME: gateway.get(CONF_USERNAME, DEFAULT_USERNAME),
+            CONF_PASSWORD: gateway.get(CONF_PASSWORD, DEFAULT_PASSWORD),
+            CONF_CONNECTION_TYPE: connection_type,
+            CONF_SIMULATION_MODE: gateway.get(CONF_SIMULATION_MODE, False),
+        }
+
+        return self.async_create_entry(
+            title=f"LUXORliving ({self._project_name})",
+            data=data,
         )
+
+    async def _async_download_project(
+        self,
+        *,
+        host: str,
+        username: str,
+        password: str,
+        connection_type: str,
+        simulation_mode: bool = False,
+    ) -> bytes:
+        """Download the project file from the gateway and store it under .storage.
+
+        The download happens here (not at setup) so a broken project file is
+        reported while the user is still looking at the form. Writing it to disk
+        keeps ``_async_setup_entry`` path-based.
+
+        This is also the credential check: it logs in once and lists the files,
+        so the caller must not validate the connection separately (that would
+        cost a second LOGIN round-trip per submit).
+
+        Returns the raw bytes; sets ``self._lxp_file`` and ``self._project_name``.
+
+        Raises:
+            ConnectionError/TimeoutError, AuthenticationError,
+            ProjectFileUnsupportedError, ProjectFileError,
+            ValueError (not valid LXP XML).
+        """
+        if connection_type == CONNECTION_TYPE_ROUTING:
+            # No REST API on the routing path, so no download: fall back.
+            raise ProjectFileUnsupportedError("Project download needs the REST API")
+
+        if simulation_mode:
+            # Simulation has no gateway to download from, so there is nothing to
+            # fetch: fall back to the file picker without touching the network.
+            raise ProjectFileUnsupportedError("Simulation mode has no gateway to download from")
+
+        session = async_get_clientsession(
+            self.hass, verify_ssl=False, ssl_cipher=SSLCipherList.INSECURE
+        )
+        async with BAOSRestClient(host, port=DEFAULT_HTTP_PORT, session=session) as client:
+            await client.login(username, password)
+
+            files = await client.list_project_files()
+            filename = pick_project_file([f.get("name", "") for f in files])
+            if filename is None:
+                raise ProjectFileError(
+                    "The gateway lists no .lxp project file; use a manual upload"
+                )
+
+            content = await client.fetch_project_file(filename)
+
+        # Validate the download before it reaches the storage directory, then
+        # write it once. The parser takes a path, so hand it a temporary file
+        # and keep that file as the stored project (its name is deterministic).
+        storage_path = self.hass.config.path(DOWNLOAD_STORAGE_PATH.format(name=Path(filename).name))
+        await self.hass.async_add_executor_job(Path(storage_path).write_bytes, content)
+
+        try:
+            project = await LXPParser.parse_cached(storage_path)
+        except (ValueError, OSError) as err:
+            # Never leave an unparsable download behind.
+            with suppress(OSError):
+                await self.hass.async_add_executor_job(Path(storage_path).unlink)
+            raise ValueError(str(err)) from err
+
+        self._lxp_file = storage_path
+        self._project_name = project.name
+        # The user typed this host and it is reachable by definition, so it wins
+        # over anything stored in the project file.
+        self._lxp_gateway_host = None
+        _LOGGER.info("Downloaded project file %s from %s", filename, host)
+        return content
 
     async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
         """Handle reauthentication when credentials are rejected by the gateway."""
@@ -402,7 +612,12 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def _validate_lxp_file(self, lxp_file: str) -> str:
-        """Validate LXP file and return project name."""
+        """Validate LXP file, remember its gateway and return the project name.
+
+        Side effect: sets ``_lxp_gateway_host`` to the address stored in the
+        project so the gateway form can show it instead of asking again. It is
+        cleared when the file carries no real address.
+        """
         file_path = Path(lxp_file).expanduser()
 
         if not file_path.exists():
@@ -414,7 +629,20 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         # Try to parse the file
         project = await LXPParser.parse_cached(str(file_path))
 
-        _LOGGER.debug("Valid LXP file: %s (Project: %s)", lxp_file, project.name)
+        # A host already entered on the download screen is reachable and wins
+        # over the address recorded in the project (which may be stale).
+        already_entered = bool(self._gateway.get(CONF_HOST))
+        address_in_file = getattr(project, "gateway_address_from_file", False) is True
+        self._lxp_gateway_host = (
+            project.gateway_address if address_in_file and not already_entered else None
+        )
+
+        _LOGGER.debug(
+            "Valid LXP file: %s (Project: %s, Gateway: %s)",
+            lxp_file,
+            project.name,
+            self._lxp_gateway_host or "not in file",
+        )
         return project.name
 
     async def _validate_credentials(self, host: str, username: str, password: str) -> None:

@@ -247,6 +247,10 @@ class LXPProject:
     gateway_address: str
     gateway_port: int
     devices: list[LXPDevice]
+    # True when gateway_address came from the project's <adapter> element rather
+    # than the built-in fallback. The config flow only pre-fills and locks the
+    # gateway IP field when the project really carries the address.
+    gateway_address_from_file: bool = False
 
 
 class LXPParser:
@@ -323,14 +327,19 @@ class LXPParser:
         adapter = self.root.find(f"{NAMESPACE}adapter")
         gateway_address = "192.168.1.3"  # Default
         gateway_port = 3671  # KNX/IP default
+        gateway_address_from_file = False
 
         if adapter is not None:
-            addr_str = adapter.get("address", "192.168.1.3:3671")
-            if ":" in addr_str:
-                gateway_address, port_str = addr_str.rsplit(":", 1)
-                gateway_port = _safe_int(port_str, gateway_port, "adapter port")
-            else:
-                gateway_address = addr_str
+            addr_str = adapter.get("address") or ""
+            if addr_str:
+                if ":" in addr_str:
+                    gateway_address, port_str = addr_str.rsplit(":", 1)
+                    gateway_port = _safe_int(port_str, gateway_port, "adapter port")
+                else:
+                    gateway_address = addr_str
+                # A project exported before commissioning carries a placeholder;
+                # treat that as "unknown" so the user still gets an editable field.
+                gateway_address_from_file = gateway_address not in ("", "0.0.0.0")
 
         _LOGGER.debug("Gateway: %s:%d", gateway_address, gateway_port)
 
@@ -367,6 +376,7 @@ class LXPParser:
             gateway_address=gateway_address,
             gateway_port=gateway_port,
             devices=devices,
+            gateway_address_from_file=gateway_address_from_file,
         )
 
     def _parse_devices(self) -> list[LXPDevice]:

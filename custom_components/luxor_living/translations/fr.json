@@ -2,6 +2,34 @@
   "config": {
     "step": {
       "user": {
+        "title": "LUXORliving - D'où vient le fichier de projet ?",
+        "description": "Le LUXORliving IP1 peut fournir son propre fichier de projet, un export LUXORPlug n'est donc généralement pas nécessaire.",
+        "data": {
+          "project_source": "Source du fichier de projet"
+        },
+        "data_description": {
+          "project_source": "Télécharger le projet directement depuis la passerelle, ou importer un fichier .lxp exporté depuis LUXORPlug."
+        }
+      },
+      "download": {
+        "title": "LUXORliving - Connecter votre passerelle",
+        "description": "Saisissez l'adresse et les identifiants de votre LUXORliving IP1. Le fichier de projet est téléchargé depuis la passerelle et les identifiants sont vérifiés en une seule étape.",
+        "data": {
+          "host": "Adresse IP de la passerelle",
+          "username": "Nom d'utilisateur",
+          "password": "Mot de passe",
+          "connection_type": "Type de connexion",
+          "simulation_mode": "Mode simulation"
+        },
+        "data_description": {
+          "host": "Adresse IP de votre passerelle Theben LUXORliving IP1",
+          "username": "Nom d'utilisateur de l'API REST (par défaut : admin)",
+          "password": "Mot de passe de l'API REST",
+          "connection_type": "Type de connexion KNX (tunneling recommandé). Le routage n'a pas d'API REST et nécessite donc un import manuel.",
+          "simulation_mode": "Mode test sans connexion matérielle réelle"
+        }
+      },
+      "upload": {
         "title": "LUXORliving - Fichier de projet LXP",
         "description": "Parcourez et sélectionnez votre fichier de projet LXP depuis Theben LUXORPlug",
         "data": {
@@ -22,7 +50,7 @@
           "simulation_mode": "Mode simulation"
         },
         "data_description": {
-          "host": "Adresse IP de votre passerelle Theben LUXORliving KNX/IP",
+          "host": "Lue depuis le fichier projet LXP importé et affichée en lecture seule ; à saisir uniquement si le fichier ne nomme pas la passerelle",
           "username": "Nom d'utilisateur de l'API REST (par défaut : admin)",
           "password": "Mot de passe de l'API REST",
           "connection_type": "Type de connexion KNX (tunneling recommandé)",
@@ -60,6 +88,7 @@
       "invalid_auth": "Nom d'utilisateur ou mot de passe invalide. Veuillez vérifier vos identifiants.",
       "file_not_found": "Fichier LXP introuvable. Veuillez sélectionner un fichier .lxp valide.",
       "invalid_lxp": "Fichier LXP invalide ou corrompu. Veuillez vérifier le format du fichier.",
+      "download_failed": "Impossible de télécharger le fichier de projet depuis la passerelle. Importez plutôt le fichier .lxp.",
       "unknown": "Une erreur inattendue s'est produite"
     },
     "abort": {

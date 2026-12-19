@@ -128,6 +128,7 @@ class TestLXPParserBasic:
         project = await parser.parse()
         assert project.gateway_address == "192.168.1.50"
         assert project.gateway_port == 3671
+        assert project.gateway_address_from_file is True
 
     @pytest.mark.asyncio
     async def test_default_gateway_when_no_adapter(self, lxp_no_adapter):
@@ -135,6 +136,8 @@ class TestLXPParserBasic:
         project = await parser.parse()
         assert project.gateway_address == "192.168.1.3"
         assert project.gateway_port == 3671
+        # The fallback must not be mistaken for an address stored in the file.
+        assert project.gateway_address_from_file is False
 
     @pytest.mark.asyncio
     async def test_adapter_without_port(self, lxp_no_port):
@@ -142,6 +145,24 @@ class TestLXPParserBasic:
         project = await parser.parse()
         assert project.gateway_address == "10.0.0.1"
         assert project.gateway_port == 3671
+        assert project.gateway_address_from_file is True
+
+    @pytest.mark.asyncio
+    async def test_placeholder_adapter_address_is_not_from_file(self, tmp_path):
+        """An uncommissioned export carries 0.0.0.0: it must stay editable."""
+        p = tmp_path / "placeholder.lxp"
+        p.write_text(
+            dedent(f"""\
+            <?xml version="1.0" encoding="UTF-8"?>
+            <project xmlns="{NS}" name="Placeholder">
+              <adapter address="0.0.0.0:3671"/>
+              <devices/>
+            </project>
+            """),
+            encoding="utf-8",
+        )
+        project = await LXPParser(p).parse()
+        assert project.gateway_address_from_file is False
 
     @pytest.mark.asyncio
     async def test_parses_two_devices(self, lxp_file):

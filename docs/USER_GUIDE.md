@@ -37,12 +37,14 @@ sits directly in that folder) and restart Home Assistant.
 
 1. Go to Settings → Devices & Services → **Add Integration** and choose
    **LUXORliving**.
-2. Select your `.lxp` file with the file picker.
+2. Choose where the project file comes from: download it from the gateway
+   (recommended) or upload an `.lxp` you exported with LUXORPlug. With the
+   upload path, select the file in the file picker.
 3. Enter the gateway data:
 
    | Field               | What to enter                                                                          |
    | ------------------- | -------------------------------------------------------------------------------------- |
-   | Gateway IP address  | For example `192.168.1.50`.                                                            |
+   | Gateway IP address  | Taken from the `.lxp` and shown read-only when you uploaded a file; otherwise enter the address, for example `192.168.1.50`. |
    | Connection type     | `Tunneling` (recommended) or `Routing`.                                                |
    | Username / password | REST API credentials. Only asked for with `Tunneling`. The user name is often `admin`. |
 
