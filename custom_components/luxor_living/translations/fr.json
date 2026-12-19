@@ -50,7 +50,7 @@
           "simulation_mode": "Mode simulation"
         },
         "data_description": {
-          "host": "Adresse IP de votre passerelle Theben LUXORliving KNX/IP",
+          "host": "Lue depuis le fichier projet LXP importé et affichée en lecture seule ; à saisir uniquement si le fichier ne nomme pas la passerelle",
           "username": "Nom d'utilisateur de l'API REST (par défaut : admin)",
           "password": "Mot de passe de l'API REST",
           "connection_type": "Type de connexion KNX (tunneling recommandé)",

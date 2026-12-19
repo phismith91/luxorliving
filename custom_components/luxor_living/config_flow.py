@@ -142,6 +142,9 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._lxp_file: str | None = None
         self._project_name: str | None = None
         self._discovered_host: str | None = None
+        # Gateway IP read from the uploaded project file. When set, the gateway
+        # form shows it as a locked field instead of asking for it again.
+        self._lxp_gateway_host: str | None = None
         # Gateway supplied during the flow; set by async_step_download before
         # falling back to the upload step after a failed download.
         self._gateway: dict[str, Any] = {}
@@ -366,19 +369,42 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             },
         )
 
+    def _host_field(self) -> tuple[vol.Marker, Any]:
+        """Host field for the gateway form.
+
+        The uploaded project file names the gateway, so that address is shown
+        read-only (a constant selector renders as a disabled field and submits
+        the value as-is). Without it the field stays editable and pre-filled from
+        zeroconf discovery or the gateway details captured during a download.
+        """
+        if self._lxp_gateway_host:
+            # The default also covers clients that do not submit disabled fields.
+            # The field label comes from the schema key ("host").
+            return (
+                vol.Required(CONF_HOST, default=self._lxp_gateway_host),
+                selector.ConstantSelector(
+                    selector.ConstantSelectorConfig(value=self._lxp_gateway_host)
+                ),
+            )
+
+        default_host = self._gateway.get(CONF_HOST) or self._discovered_host or "192.168.1.3"
+        return (
+            vol.Required(CONF_HOST, default=default_host),
+            selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)),
+        )
+
     def _gateway_schema(self) -> vol.Schema:
         """Gateway address, credentials and connection type.
 
         Pre-fills from zeroconf discovery, or from the gateway details already
         captured on the download screen when the flow fell back to an upload.
+        The host is locked when the LXP file names the gateway.
         """
         gateway = self._gateway
-        default_host = gateway.get(CONF_HOST) or self._discovered_host or "192.168.1.3"
+        host_marker, host_selector = self._host_field()
         return vol.Schema(
             {
-                vol.Required(CONF_HOST, default=default_host): selector.TextSelector(
-                    selector.TextSelectorConfig(type=selector.TextSelectorType.TEXT)
-                ),
+                host_marker: host_selector,
                 vol.Required(
                     CONF_USERNAME, default=gateway.get(CONF_USERNAME, DEFAULT_USERNAME)
                 ): str,
@@ -498,6 +524,9 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         self._lxp_file = storage_path
         self._project_name = project.name
+        # The user typed this host and it is reachable by definition, so it wins
+        # over anything stored in the project file.
+        self._lxp_gateway_host = None
         _LOGGER.info("Downloaded project file %s from %s", filename, host)
         return content
 
@@ -583,7 +612,12 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def _validate_lxp_file(self, lxp_file: str) -> str:
-        """Validate LXP file and return project name."""
+        """Validate LXP file, remember its gateway and return the project name.
+
+        Side effect: sets ``_lxp_gateway_host`` to the address stored in the
+        project so the gateway form can show it instead of asking again. It is
+        cleared when the file carries no real address.
+        """
         file_path = Path(lxp_file).expanduser()
 
         if not file_path.exists():
@@ -595,7 +629,20 @@ class LuxorLivingConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         # Try to parse the file
         project = await LXPParser.parse_cached(str(file_path))
 
-        _LOGGER.debug("Valid LXP file: %s (Project: %s)", lxp_file, project.name)
+        # A host already entered on the download screen is reachable and wins
+        # over the address recorded in the project (which may be stale).
+        already_entered = bool(self._gateway.get(CONF_HOST))
+        address_in_file = getattr(project, "gateway_address_from_file", False) is True
+        self._lxp_gateway_host = (
+            project.gateway_address if address_in_file and not already_entered else None
+        )
+
+        _LOGGER.debug(
+            "Valid LXP file: %s (Project: %s, Gateway: %s)",
+            lxp_file,
+            project.name,
+            self._lxp_gateway_host or "not in file",
+        )
         return project.name
 
     async def _validate_credentials(self, host: str, username: str, password: str) -> None:

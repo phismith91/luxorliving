@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.helpers.selector import ConstantSelector, TextSelector
 
 from custom_components.luxor_living.config_flow import (
     LuxorLivingConfigFlow,
@@ -387,6 +388,115 @@ class TestLuxorLivingConfigFlow:
 
         assert result["type"] == "create_entry"
         assert result["title"] == "LUXORliving (Test Project)"
+
+
+class TestGatewayHostFromLxpFile:
+    """The uploaded project names the gateway, so step 2 must not ask again."""
+
+    @staticmethod
+    def _project(name="Test Project", host="192.168.1.167", from_file=True):
+        project = MagicMock()
+        project.name = name
+        project.gateway_address = host
+        project.gateway_port = 3671
+        project.gateway_address_from_file = from_file
+        return project
+
+    @pytest.mark.asyncio
+    async def test_upload_locks_host_from_project_file(
+        self, mock_hass, mock_lxp_parser, mock_file_upload
+    ):
+        """A project with an adapter address shows a read-only host field."""
+        mock_lxp_parser.parse_cached.return_value = self._project()
+        flow = LuxorLivingConfigFlow()
+        flow.hass = mock_hass
+
+        with (
+            patch.object(flow, "async_step_gateway", new=AsyncMock(return_value={"type": "form"})),
+            patch("custom_components.luxor_living.config_flow.shutil.copy"),
+            patch("pathlib.Path.exists", return_value=True),
+            patch("pathlib.Path.is_file", return_value=True),
+        ):
+            await flow.async_step_upload({CONF_LXP_FILE: "upload-id"})
+
+        assert flow._lxp_gateway_host == "192.168.1.167"
+
+        result = await flow.async_step_gateway()
+        schema = result["data_schema"].schema
+        host_key = next(key for key in schema if str(key) == "host")
+        assert isinstance(schema[host_key], ConstantSelector)
+        assert schema[host_key].config["value"] == "192.168.1.167"
+        # The default guarantees the value is submitted even if the frontend
+        # omits a disabled field.
+        assert host_key.default() == "192.168.1.167"
+
+    @pytest.mark.asyncio
+    async def test_no_adapter_keeps_host_editable(self, mock_hass, mock_lxp_parser):
+        """Without an address in the file the user still enters it."""
+        mock_lxp_parser.parse_cached.return_value = self._project(from_file=False)
+        flow = LuxorLivingConfigFlow()
+        flow.hass = mock_hass
+
+        with (
+            patch("pathlib.Path.exists", return_value=True),
+            patch("pathlib.Path.is_file", return_value=True),
+        ):
+            project_name = await flow._validate_lxp_file("/test.lxp")
+
+        assert project_name == "Test Project"
+        assert flow._lxp_gateway_host is None
+
+        result = await flow.async_step_gateway()
+        schema = result["data_schema"].schema
+        host_key = next(key for key in schema if str(key) == "host")
+        assert isinstance(schema[host_key], TextSelector)
+
+    @pytest.mark.asyncio
+    async def test_download_fallback_keeps_entered_host(self, mock_hass, mock_lxp_parser):
+        """A host entered on the download screen wins over the project file."""
+        mock_lxp_parser.parse_cached.return_value = self._project()
+        flow = LuxorLivingConfigFlow()
+        flow.hass = mock_hass
+        flow._gateway = {"host": "10.9.9.9"}
+
+        with (
+            patch("pathlib.Path.exists", return_value=True),
+            patch("pathlib.Path.is_file", return_value=True),
+        ):
+            await flow._validate_lxp_file("/test.lxp")
+
+        assert flow._lxp_gateway_host is None
+        result = await flow.async_step_gateway()
+        schema = result["data_schema"].schema
+        host_key = next(key for key in schema if str(key) == "host")
+        assert isinstance(schema[host_key], TextSelector)
+
+    @pytest.mark.asyncio
+    async def test_download_ignores_project_address_for_host(self, mock_hass, mock_lxp_parser):
+        """The host the user typed wins over whatever the project file lists."""
+        flow = LuxorLivingConfigFlow()
+        flow.hass = mock_hass
+        flow._lxp_gateway_host = "192.168.1.167"
+
+        with (
+            patch("custom_components.luxor_living.config_flow.async_get_clientsession"),
+            patch("custom_components.luxor_living.config_flow.BAOSRestClient") as client_cls,
+            patch("custom_components.luxor_living.config_flow.Path") as path_cls,
+        ):
+            client = client_cls.return_value.__aenter__.return_value
+            client.login = AsyncMock()
+            client.list_project_files = AsyncMock(return_value=[{"name": "luxorProject.lxp"}])
+            client.fetch_project_file = AsyncMock(return_value=b"<project/>")
+            path_cls.return_value.write_bytes = MagicMock()
+
+            await flow._async_download_project(
+                host="10.1.2.3",
+                username="admin",
+                password="admin",
+                connection_type=CONNECTION_TYPE_TUNNELING,
+            )
+
+        assert flow._lxp_gateway_host is None
 
 
 class TestReauthFlow:

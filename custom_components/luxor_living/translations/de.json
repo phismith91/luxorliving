@@ -50,7 +50,7 @@
           "simulation_mode": "Simulationsmodus"
         },
         "data_description": {
-          "host": "IP-Adresse Ihres Theben LUXORliving KNX/IP Gateways",
+          "host": "Wird aus der hochgeladenen LXP-Projektdatei gelesen und nur lesbar angezeigt; nur eingeben, wenn die Datei kein Gateway nennt",
           "username": "REST-API Benutzername (Standard: admin)",
           "password": "REST-API Passwort",
           "connection_type": "KNX-Verbindungstyp (Tunneling empfohlen)",

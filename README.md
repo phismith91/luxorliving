@@ -49,8 +49,8 @@ setup asks for:
 
 | Field               | Description                                                                                                                             |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| LXP project file    | The `.lxp` file exported from LUXORplug, chosen with the file picker.                                                                   |
-| Gateway IP address  | IP address of the IP1 gateway, for example `192.168.1.3`.                                                                               |
+| LXP project file    | Either downloaded from the gateway or picked from a LUXORplug export with the file picker.                                              |
+| Gateway IP address  | IP address of the IP1 gateway, for example `192.168.1.3`. Read from an uploaded `.lxp` and shown read-only, so it is not asked twice.   |
 | Username / password | REST API credentials of the gateway. Only asked for with `Tunneling`; `Routing` needs no credentials. The username defaults to `admin`. |
 | Connection type     | `Tunneling` (recommended) or `Routing`.                                                                                                 |
 

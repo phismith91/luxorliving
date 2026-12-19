@@ -24,6 +24,14 @@ documented in this file.
   so the integration can be tried against a real Home Assistant container.
   Not part of the integration itself.
 
+- **Gateway address comes from the uploaded project file**: after selecting an
+  `.lxp` in the upload path, the gateway form no longer asks for the IP again.
+  The address is read from the project's `<adapter>` element and shown in a
+  disabled field, so it is still visible but cannot be edited or mistyped. A
+  project without a real adapter address (for example an uncommissioned export
+  with `0.0.0.0`) keeps the field editable, and a host entered on the download
+  screen keeps precedence over the file.
+
 ### Changed
 
 - The config flow is split into a source choice plus a `download` step and a
