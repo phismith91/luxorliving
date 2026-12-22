@@ -196,6 +196,11 @@ async def test_only_devices_with_neither_sensors_nor_actuators_are_reported_empt
           <device name="Empty" appId="3" id="c"/>
         </devices></project>
         """)
-    with caplog.at_level(logging.WARNING):
+    # A datapoint-less device is normal (spare/unused hardware), so both the
+    # per-device detail and the summary are informational. Asserting the count
+    # proves that OnlyAct and OnlySen are not miscounted as empty.
+    with caplog.at_level(logging.DEBUG):
         await _parse(tmp_path, xml)
-    assert "Found 1 device(s) without datapoints" in caplog.text
+    assert "1 device(s) without datapoints" in caplog.text
+    assert "Device 'Empty'" in caplog.text
+    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]

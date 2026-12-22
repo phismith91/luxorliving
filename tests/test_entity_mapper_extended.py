@@ -311,10 +311,21 @@ class TestWetterstationMapping:
         assert len(mapper.get_entities_by_platform(Platform.SENSOR)) == 1
 
     def test_m140_name_with_other_app_id_is_not_weather_station(self):
+        """An M140-named device with a foreign app_id must map normally.
+
+        It is not split into the weather station's per-datapoint entities; it
+        yields one plain temperature sensor, exactly like any other channel.
+        (This previously asserted "no entity at all", which only held because
+        the German role "Temperatur" was missing from ROLE_TO_PLATFORM.)
+        """
         sensor = _sensor("C1", 0, [_datapoint("Temperatur", 10242)])
         device = _device("M140 Nr.1", sensors=[sensor], app_id="99999")
         mapper = _mapper([device])
-        assert mapper.get_entities_by_platform(Platform.SENSOR) == []
+
+        sensors = mapper.get_entities_by_platform(Platform.SENSOR)
+        assert len(sensors) == 1
+        assert sensors[0].entity_type == "temperatur"
+        assert sensors[0].attributes["unit_of_measurement"] == "°C"
 
     def test_m140_shared_addresses_create_one_entity_each(self):
         """Every channel of the M140 repeats the same wind/rain addresses."""

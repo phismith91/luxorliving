@@ -7,8 +7,6 @@ import logging
 from typing import Any
 
 from homeassistant.components.cover import (
-    ATTR_POSITION,
-    ATTR_TILT_POSITION,
     CoverDeviceClass,
     CoverEntity,
     CoverEntityFeature,
@@ -24,6 +22,20 @@ from .coordinator import LuxorLivingCoordinator
 from .knx_gateway import LuxorKNXGateway
 
 _LOGGER = logging.getLogger(__name__)
+
+# Service-argument keys for position and tilt. ``ATTR_POSITION`` /
+# ``ATTR_TILT_POSITION`` are deprecated (removal in HA Core 2028.2.0) in favour
+# of ``CoverServiceArgument``, but that enum only appeared in 2027.1. Until the
+# integration can require it, fall back to the same plain strings the enum
+# wraps -- they are identical, so behaviour does not change on either version.
+try:  # HA >= 2027.1
+    from homeassistant.components.cover.const import CoverServiceArgument
+
+    _ATTR_POSITION = CoverServiceArgument.POSITION
+    _ATTR_TILT_POSITION = CoverServiceArgument.TILT_POSITION
+except ImportError:  # HA < 2027.1
+    _ATTR_POSITION = "position"
+    _ATTR_TILT_POSITION = "tilt_position"
 
 PARALLEL_UPDATES = 1
 
@@ -192,9 +204,19 @@ class LuxorCover(CoverEntity):
             self.knx_gateway.register_listener(addr, self._handle_tilt_update)
             self._knx_listener_refs.append((addr, self._handle_tilt_update))
 
-        # Request initial position state — wait up to 5s for KNX connection
+        # Request the initial state *without* blocking platform setup: paced KNX
+        # reads awaited here serialised every entity and pushed setup past HA's
+        # 10 s warning threshold. Values arrive as telegrams when they land.
         if self.knx_gateway.connected:
-            await self._update_position(is_initial=True)
+            initial_read = self._update_position(is_initial=True)
+            hass = getattr(self, "hass", None)
+            if hass is not None:
+                hass.async_create_task(
+                    initial_read,
+                    name=f"luxor_living initial read {self._attr_unique_id}",
+                )
+            else:  # not attached to a running HA (unit tests)
+                await initial_read
 
     async def async_will_remove_from_hass(self) -> None:
         """Run when entity is removed from hass."""
@@ -275,7 +297,7 @@ class LuxorCover(CoverEntity):
     async def async_set_cover_position(self, **kwargs: Any) -> None:
         """Move the cover to a specific position."""
         self._raise_if_unavailable()
-        position = kwargs.get(ATTR_POSITION)
+        position = kwargs.get(_ATTR_POSITION)
         if position is None:
             return
 
@@ -355,7 +377,7 @@ class LuxorCover(CoverEntity):
         if not has_tilt:
             return
 
-        tilt_position = kwargs.get(ATTR_TILT_POSITION)
+        tilt_position = kwargs.get(_ATTR_TILT_POSITION)
         if tilt_position is None:
             return
 

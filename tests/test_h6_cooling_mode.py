@@ -253,7 +253,7 @@ class TestClimateHVACModes:
             entry_id="test_entry",
         )
         climate.async_write_ha_state = lambda: None
-        climate._attr_target_temperature = 20.0
+        climate._target_temperature = 20.0
 
         await climate.async_set_hvac_mode(HVACMode.HEAT)
 

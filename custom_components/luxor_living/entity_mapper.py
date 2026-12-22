@@ -56,6 +56,12 @@ class EntityMapper:
         self.platform_detector = platform_detector or PlatformDetector()
         self.override_handler = override_handler or OverrideHandler(self._overrides)
 
+        # Aggregated "unrecognised role" report: role -> {"device / channel"}.
+        # One WARNING per skipped channel flooded the log on a normal project
+        # (e.g. Istwert and StatusHöhe% occur on many channels), which made a
+        # healthy startup look broken. Collected here, reported once below.
+        self._unrecognised_roles: dict[str, set[str]] = {}
+
         # Track (device_id, istwert_addr) already mapped for H6 actuators.
         # Prevents duplicate climate entities when two channels within the SAME H6 device
         # share a KNX Istwert address (both wired to one room sensor).
@@ -103,8 +109,36 @@ class EntityMapper:
         )
         self.entities.append(health_entity)
 
+        self._log_unrecognised_roles()
         _LOGGER.info("Mapped %d entities total", len(self.entities))
         return self.entities
+
+    def _log_unrecognised_roles(self) -> None:
+        """Report roles that no platform recognises, once per import.
+
+        A single summary keeps the log readable while still surfacing every
+        unknown role, which is what the issue reporter needs.
+        """
+        if not self._unrecognised_roles:
+            return
+
+        total = sum(len(names) for names in self._unrecognised_roles.values())
+        detail = ", ".join(
+            f"{role} ({len(names)}x)" for role, names in sorted(self._unrecognised_roles.items())
+        )
+        examples = "; ".join(
+            f"{role}: {', '.join(sorted(names)[:3])}"
+            for role, names in sorted(self._unrecognised_roles.items())
+        )
+        _LOGGER.warning(
+            "Skipped %d channel(s) with unrecognised datapoint roles: %s. "
+            "Affected: %s. "
+            "Please open an issue at https://github.com/phismith91/luxorliving/issues "
+            "with your LXP file so these device types can be added.",
+            total,
+            detail,
+            examples,
+        )
 
     def _deduplicate_unique_ids(self) -> None:
         """Disambiguate same-platform unique_id collisions.
@@ -210,12 +244,13 @@ class EntityMapper:
                 roles = list(datapoints.keys())
                 unknown = [r for r in roles if r not in self.platform_detector.ROLE_TO_PLATFORM]
                 if unknown:
-                    _LOGGER.warning(
-                        "Skipping actuator '%s' — unrecognised roles: %s. "
-                        "Please open an issue at https://github.com/phismith91/luxorliving/issues "
-                        "so this device type can be added.",
-                        actuator.name,
-                        unknown,
+                    # Collected and reported once by _log_unrecognised_roles().
+                    for role in unknown:
+                        self._unrecognised_roles.setdefault(role, set()).add(
+                            f"{device.name} / {actuator.name}"
+                        )
+                    _LOGGER.debug(
+                        "Skipping actuator '%s' — unrecognised roles: %s", actuator.name, unknown
                     )
                 else:
                     known_skipped = {
@@ -417,13 +452,12 @@ class EntityMapper:
             roles = list(datapoints.keys())
             unknown = [r for r in roles if r not in self.platform_detector.ROLE_TO_PLATFORM]
             if unknown:
-                _LOGGER.warning(
-                    "Skipping sensor '%s' — unrecognised roles: %s. "
-                    "Please open an issue at https://github.com/phismith91/luxorliving/issues "
-                    "so this device type can be added.",
-                    sensor.name,
-                    unknown,
-                )
+                # Collected and reported once by _log_unrecognised_roles().
+                for role in unknown:
+                    self._unrecognised_roles.setdefault(role, set()).add(
+                        f"{device.name} / {sensor.name}"
+                    )
+                _LOGGER.debug("Skipping sensor '%s' — unrecognised roles: %s", sensor.name, unknown)
             else:
                 known_skipped = {r for r in roles if r in self.platform_detector.ROLE_TO_PLATFORM}
                 _LOGGER.debug(

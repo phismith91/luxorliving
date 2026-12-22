@@ -7,22 +7,33 @@ echo "🔥 LUXORliving Integration Setup Script"
 echo "========================================"
 echo ""
 
-# Configuration
-LXP_FILE="/home/user/.homeassistant/luxor_living/example_project.lxp"
-HOST="localhost"
-PORT="3671"
-USERNAME="admin"
-PASSWORD="admin"
-CONNECTION_TYPE="tunneling"
-SIMULATION_MODE="false"
+# Configuration — everything comes from the environment, nothing is hardcoded.
+#   LXP_FILE         optional. Omit it to let the integration fetch the project
+#                    from the gateway (/project/luxorProject.lxp).
+#   HOST             gateway address (default: 192.168.1.3)
+#   PORT             KNX/IP port (default: 3671)
+#   USERNAME/PASSWORD  REST credentials (default: admin/admin)
+#   CONNECTION_TYPE  tunneling | routing (default: tunneling)
+#   SIMULATION_MODE  true | false (default: false)
+LXP_FILE="${LXP_FILE:-}"
+HOST="${HOST:-192.168.1.3}"
+PORT="${PORT:-3671}"
+USERNAME="${USERNAME:-admin}"
+PASSWORD="${PASSWORD:-admin}"
+CONNECTION_TYPE="${CONNECTION_TYPE:-tunneling}"
+SIMULATION_MODE="${SIMULATION_MODE:-false}"
 
-# Verify LXP file exists
-if [ ! -f "$LXP_FILE" ]; then
-    echo "❌ ERROR: LXP file not found: $LXP_FILE"
-    exit 1
+# An explicitly configured LXP file must exist. An unset one is fine: the
+# config flow downloads the project from the gateway instead.
+if [ -n "$LXP_FILE" ]; then
+    if [ ! -f "$LXP_FILE" ]; then
+        echo "❌ ERROR: LXP_FILE is set but not found: $LXP_FILE"
+        exit 1
+    fi
+    echo "✅ LXP file found: $LXP_FILE"
+else
+    echo "ℹ️  No LXP_FILE set - the integration will fetch the project from the gateway."
 fi
-
-echo "✅ LXP file found: $LXP_FILE"
 echo ""
 
 # Stop Home Assistant
@@ -30,7 +41,11 @@ echo "🛑 Stopping Home Assistant..."
 pkill -f "hass -c" 2>/dev/null || true
 sleep 2
 
-# Create config entry
+# Create config entry. The variables are exported so the Python process below
+# reads them via os.environ; the previous version exported them only after the
+# heredoc had already run.
+export LXP_FILE HOST PORT USERNAME PASSWORD CONNECTION_TYPE SIMULATION_MODE
+
 echo "📝 Creating config entry..."
 python3 << 'EOF'
 import json
@@ -39,14 +54,16 @@ from datetime import datetime, timezone
 import secrets
 import os
 
-# Configuration from environment
-lxp_file = os.environ.get('LXP_FILE', '/home/user/.homeassistant/luxor_living/example_project.lxp')
-host = os.environ.get('HOST', 'localhost')
+# Configuration from environment (see the shell block at the top of this script)
+lxp_file = os.environ.get('LXP_FILE', '')
+host = os.environ.get('HOST', '192.168.1.3')
 port = int(os.environ.get('PORT', '3671'))
 username = os.environ.get('USERNAME', 'admin')
 password = os.environ.get('PASSWORD', 'admin')
 connection_type = os.environ.get('CONNECTION_TYPE', 'tunneling')
 simulation_mode = os.environ.get('SIMULATION_MODE', 'false').lower() == 'true'
+if not lxp_file:
+    print('ℹ️  No LXP_FILE: entry is created without a project file')
 
 storage_file = Path.home() / '.homeassistant/.storage/core.config_entries'
 
@@ -66,21 +83,26 @@ if removed > 0:
 now = datetime.now(timezone.utc).isoformat()
 entry_id = secrets.token_urlsafe(20).replace('-', '').replace('_', '').upper()[:26]
 
+entry_data = {
+    "host": host,
+    "port": port,
+    "username": username,
+    "password": password,
+    "connection_type": connection_type,
+    "simulation_mode": simulation_mode,
+}
+# lxp_file is only stored when the caller supplied one; otherwise the config
+# flow downloads the project from the gateway.
+if lxp_file:
+    entry_data["lxp_file"] = lxp_file
+
 new_entry = {
     "entry_id": entry_id,
     "version": 1,
     "minor_version": 1,
     "domain": "luxor_living",
     "title": "LUXORliving",
-    "data": {
-        "host": host,
-        "port": port,
-        "username": username,
-        "password": password,
-        "lxp_file": lxp_file,
-        "connection_type": connection_type,
-        "simulation_mode": simulation_mode
-    },
+    "data": entry_data,
     "options": {},
     "pref_disable_new_entities": False,
     "pref_disable_polling": False,
@@ -100,12 +122,10 @@ with open(storage_file, 'w') as f:
 
 print(f"✅ Created config entry: {entry_id}")
 print(f"   Host: {host}:{port}")
-print(f"   LXP: {lxp_file}")
+print(f"   LXP: {lxp_file or '(download from gateway)'}")
 print(f"   Connection: {connection_type}")
 print(f"   Simulation: {simulation_mode}")
 EOF
-
-export LXP_FILE HOST PORT USERNAME PASSWORD CONNECTION_TYPE SIMULATION_MODE
 
 echo ""
 echo "🧹 Cleaning Python cache..."

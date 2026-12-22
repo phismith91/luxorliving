@@ -68,6 +68,18 @@ mutation = [
 [tool.setuptools.packages.find]
 include = ["custom_components*"]
 
+# Ship the non-Python assets the integration needs at runtime: the bundled
+# sample project (simulation mode) and the HA translation files.
+[tool.setuptools.package-data]
+"custom_components.luxor_living" = [
+    "sample_project.lxp",
+    "manifest.json",
+    "strings.json",
+    "services.yaml",
+    "translations/*.json",
+    "brand/*.png",
+]
+
 [tool.black]
 line-length = 100
 target-version = ['py313']

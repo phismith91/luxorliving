@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Bundled sample project for simulation mode.
+
+  This file is NOT a LUXORplug export. It is a hand-written project that uses
+  the same XML dialect, so it exercises the real parser and mapper, but it
+  describes invented devices and group addresses. It exists so simulation mode
+  can be set up without hardware and without a real .lxp export.
+
+  It contains one device per supported platform so a fresh install has
+  something to show:
+    - a dimmable light   (OnOff + Dimmen% + status@Dim)
+    - a switched light   (OnOff)
+    - a cover            (UpDown + StepStop)
+    - a binary sensor    (status@OnOff contact)
+    - a temperature sensor (Temperatur)
+    - a heating actuator (H6: heizungsart + Istwert + Sollwert + StatusSollwert)
+
+  Group addresses use the 0/0/x range, which no real installation should use
+  for these functions. Do not merge this file into a real project.
+-->
+<project xmlns="http://www.theben.de/LUXORplug/2016/12" name="Simulation (sample project)">
+  <adapter address="127.0.0.1:3671"/>
+  <devices>
+
+    <device serialNumber="SIM-DIM-0001" name="Sample Dimmer" appId="1" address="1.1.1"
+            id="sim_dimmer" affected="1">
+      <actuator name="Sample Dimmer C1" channel="1" id="sim_dim_c1" affected="1">
+        <datapoint address="1" role="OnOff" id="sim_dim_c1_onoff"/>
+        <datapoint address="2" role="Dimmen%" id="sim_dim_c1_dim"/>
+        <datapoint address="3" role="status@Dim" id="sim_dim_c1_status"/>
+      </actuator>
+    </device>
+
+    <device serialNumber="SIM-SW-0002" name="Sample Switch" appId="2" address="1.1.2"
+            id="sim_switch" affected="1">
+      <actuator name="Sample Switch C1" channel="1" id="sim_sw_c1" affected="1">
+        <datapoint address="10" role="OnOff" id="sim_sw_c1_onoff"/>
+      </actuator>
+    </device>
+
+    <device serialNumber="SIM-COV-0003" name="Sample Cover" appId="3" address="1.1.3"
+            id="sim_cover" affected="1">
+      <actuator name="Sample Cover C1" channel="1" id="sim_cov_c1" affected="1">
+        <datapoint address="20" role="UpDown" id="sim_cov_c1_updown"/>
+        <datapoint address="21" role="StepStop" id="sim_cov_c1_step"/>
+        <datapoint address="22" role="StatusHöhe%" id="sim_cov_c1_status"/>
+      </actuator>
+    </device>
+
+    <device serialNumber="SIM-BIN-0004" name="Sample Contact" appId="4" address="1.1.4"
+            id="sim_contact" affected="1">
+      <sensor name="Sample Contact C1" channel="1" id="sim_con_c1" affected="1">
+        <datapoint address="30" role="status@OnOff" id="sim_con_c1_status"/>
+      </sensor>
+    </device>
+
+    <device serialNumber="SIM-TMP-0005" name="Sample Thermostat" appId="5" address="1.1.5"
+            id="sim_temp" affected="1">
+      <sensor name="Sample Thermostat C1" channel="1" id="sim_tmp_c1" affected="1">
+        <datapoint address="40" role="Temperatur" id="sim_tmp_c1_temp"/>
+      </sensor>
+    </device>
+
+    <device serialNumber="SIM-H6-0006" name="Sample Heating Actuator" appId="6" address="1.1.6"
+            id="sim_heating" affected="1">
+      <actuator name="Sample Heating C1" channel="1" id="sim_h6_c1" affected="1">
+        <parameter name="heizungsart" type="int" value="1"/>
+        <datapoint address="50" role="Istwert" id="sim_h6_c1_ist"/>
+        <datapoint address="51" role="Sollwert" id="sim_h6_c1_soll"/>
+        <datapoint address="52" role="StatusSollwert" id="sim_h6_c1_status"/>
+      </actuator>
+    </device>
+
+  </devices>
+</project>

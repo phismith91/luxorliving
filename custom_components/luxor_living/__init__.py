@@ -20,6 +20,7 @@ from .const import (
     CONF_CONNECTION_TYPE,
     CONF_DISCOVERY_TIMEOUT,
     CONF_LXP_FILE,
+    CONF_LXP_PROJECT,
     CONF_PASSWORD,
     CONF_SCAN_INTERVAL,
     CONF_SIMULATION_MODE,
@@ -30,6 +31,7 @@ from .const import (
     DEFAULT_PORT,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
+    SAMPLE_PROJECT_FILENAME,
 )
 from .coordinator import LuxorLivingCoordinator
 from .entity_mapper import EntityMapper
@@ -56,6 +58,67 @@ PLATFORMS: list[Platform] = [
 _SERVICE_SCHEMA = vol.Schema(
     {vol.Optional("entry_id"): cv.string, vol.Optional("platform"): cv.string}
 )
+
+# Deterministic on-disk name for a project fetched by entry id, so there is one
+# live file per gateway and it is trivially findable (see async_remove_entry).
+PROJECT_STORAGE_PATH = ".storage/luxor_living.{entry_id}.lxp"
+
+
+def _bundled_sample_project() -> Path:
+    """Return the path of the sample project shipped with the integration."""
+    return Path(__file__).parent / SAMPLE_PROJECT_FILENAME
+
+
+async def _async_fetch_project_to_storage(
+    hass: HomeAssistant,
+    *,
+    entry_id: str,
+    host: str,
+    username: str,
+    password: str,
+    project_name: str,
+) -> str | None:
+    """Download the project file from the gateway and store it under .storage.
+
+    Used at setup when the entry knows only the project *name* on the gateway.
+    Returns the stored path, or ``None`` when the download fails - a missing
+    project must log and fail setup rather than raise, matching the existing
+    behaviour for a missing local file.
+
+    The file is keyed by entry id, so repeated setups overwrite the same path
+    instead of accumulating copies (the old upload path leaked one per upload).
+    """
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+    from homeassistant.util.ssl import SSLCipherList
+
+    from .rest_client import (
+        AuthenticationError,
+        BAOSRestClient,
+        ProjectFileError,
+        ProjectFileUnsupportedError,
+    )
+
+    session = async_get_clientsession(hass, verify_ssl=False, ssl_cipher=SSLCipherList.INSECURE)
+    try:
+        async with BAOSRestClient(host, port=DEFAULT_HTTP_PORT, session=session) as client:
+            await client.login(username, password)
+            content = await client.fetch_project_file(project_name)
+    except AuthenticationError as err:
+        _LOGGER.error("Authentication failed while fetching the project file: %s", err)
+        return None
+    except (ProjectFileUnsupportedError, ProjectFileError) as err:
+        _LOGGER.error("Could not fetch project file %r from %s: %s", project_name, host, err)
+        return None
+
+    storage_path = Path(hass.config.path(PROJECT_STORAGE_PATH.format(entry_id=entry_id)))
+    try:
+        await hass.async_add_executor_job(storage_path.write_bytes, content)
+    except OSError as err:
+        _LOGGER.error("Could not store the downloaded project file: %s", err)
+        return None
+
+    _LOGGER.info("Stored project file %r from %s at %s", project_name, host, storage_path)
+    return str(storage_path)
 
 
 def _service_entries(hass: HomeAssistant, call: ServiceCall) -> list[ConfigEntry]:
@@ -161,6 +224,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # Get configuration
     lxp_file = entry.data.get(CONF_LXP_FILE)
+    lxp_project = entry.data.get(CONF_LXP_PROJECT)
     host = entry.data.get(CONF_HOST, "localhost")
     port = DEFAULT_PORT  # Always use KNX/IP default port 3671
     username = entry.data.get(CONF_USERNAME, "admin")
@@ -173,8 +237,51 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         CONF_DISCOVERY_TIMEOUT, entry.data.get(CONF_DISCOVERY_TIMEOUT, DEFAULT_DISCOVERY_TIMEOUT)
     )
 
+    if not lxp_file and lxp_project:
+        # The config flow stored only the project *name* on the gateway; fetch it
+        # again so setup stays path-based and the file is never stale on disk.
+        lxp_file = await _async_fetch_project_to_storage(
+            hass,
+            entry_id=entry.entry_id,
+            host=host,
+            username=username,
+            password=password,
+            project_name=lxp_project,
+        )
+        if lxp_file:
+            # Persist the resolved path so a reload reuses it without a download.
+            hass.config_entries.async_update_entry(
+                entry, data={**entry.data, CONF_LXP_FILE: lxp_file}
+            )
+
+    if not lxp_file and simulation_mode:
+        # Simulation has no gateway to fetch a project from, and the user may not
+        # have a real .lxp export to hand (that is the point of simulation). Use
+        # the bundled sample instead of failing setup.
+        #
+        # The bundled path is used directly, never copied into .storage: it lives
+        # inside the integration directory, which async_remove_entry must not
+        # touch, and copying it per entry would leave a stray file behind.
+        sample = _bundled_sample_project()
+        if sample.is_file():
+            lxp_file = str(sample)
+            _LOGGER.info(
+                "Simulation mode without a project file: using the bundled sample "
+                "project (%s). It contains invented devices and group addresses.",
+                sample.name,
+            )
+        else:  # pragma: no cover - only if the package is broken
+            _LOGGER.error(
+                "Simulation mode needs a project, but the bundled sample file %s is "
+                "missing. Reinstall the integration, or select an .lxp file.",
+                sample,
+            )
+
     if not lxp_file:
-        _LOGGER.error("No LXP file configured - setup cannot continue")
+        _LOGGER.error(
+            "No LXP project configured - setup cannot continue. Select an .lxp "
+            "project file, or enable simulation mode to use the bundled sample."
+        )
         return False
 
     # Parse LXP file
@@ -195,7 +302,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             # Create entity mapper
             mapper = EntityMapper(project, overrides=overrides)
             entity_count = len(mapper.entities)
-            _LOGGER.warning("Mapped %d entities from LXP project", entity_count)
+            # Successful mapping is a normal fact, not a problem: WARNING here made
+            # every healthy startup look broken in the HA log.
+            _LOGGER.info("Mapped %d entities from LXP project", entity_count)
 
             # Create type-safe integration state
             state = IntegrationState(
@@ -414,6 +523,36 @@ async def async_update_options(hass: HomeAssistant, entry: ConfigEntry) -> None:
         return
     _LOGGER.info("Options updated, reloading entry")
     await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Delete stored files when the integration is removed.
+
+    HA calls this only after the entry is fully removed. Without it the stored
+    project file stayed behind forever.
+    """
+    candidates = [Path(hass.config.path(PROJECT_STORAGE_PATH.format(entry_id=entry.entry_id)))]
+    stored = entry.data.get(CONF_LXP_FILE)
+    if stored:
+        candidates.append(Path(stored).expanduser())
+
+    # Never delete a file shipped with the integration: the simulation fallback
+    # points an entry at the bundled sample, which must survive removal.
+    bundled = _bundled_sample_project().resolve()
+
+    for path in candidates:
+        # Only ever delete inside the HA config directory.
+        try:
+            resolved = path.resolve()
+            if not path.is_file() or hass.config.path() not in str(resolved.parent):
+                continue
+            if resolved == bundled:
+                _LOGGER.debug("Keeping bundled sample project %s", path)
+                continue
+            await hass.async_add_executor_job(path.unlink)
+            _LOGGER.info("Removed stored project file %s", path)
+        except OSError as err:
+            _LOGGER.warning("Could not remove stored project file %s: %s", path, err)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

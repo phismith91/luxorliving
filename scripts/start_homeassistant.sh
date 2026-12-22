@@ -33,16 +33,13 @@ else
     echo "✅ Symbolic link already exists"
 fi
 
-# Check for LXP file
-LXP_FILE="${PROJECT_DIR}/test_project.lxp"
-if [ ! -f "${LXP_FILE}" ]; then
-    echo ""
-    echo "⚠️  No LXP file found at: ${LXP_FILE}"
-    echo "   The integration will look for:"
-    echo "   - ${HOME}/Projects/example_project.lxp"
-    echo "   - ${HOME}/Projects/example_project_2.lxp"
-    echo ""
-fi
+# The project file is normally fetched from the gateway during setup, so a
+# missing local .lxp is the expected case, not a warning. Point at the manual
+# upload fallback only.
+echo ""
+echo "ℹ️  The LXP project is downloaded from the gateway during setup."
+echo "   Upload a file manually only in case you have to do so."
+echo ""
 
 echo ""
 echo "🚀 Starting Home Assistant..."
