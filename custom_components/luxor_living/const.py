@@ -24,6 +24,7 @@ DEFAULT_USERNAME = "admin"
 DEFAULT_PASSWORD = "admin"
 DEFAULT_SCAN_INTERVAL = 30  # seconds
 SESSION_REFRESH_INTERVAL = 4 * 3600  # proactive REST session refresh every 4 h
+PLANNED_REFRESH_GRACE = 20  # seconds entities stay available during the planned 4 h cycle
 SESSION_REFRESH_RETRY_INTERVAL = 60  # first retry delay after a failed refresh (doubles)
 SESSION_REFRESH_RETRY_MAX_INTERVAL = 300  # retry backoff cap
 REFRESH_REPAIR_THRESHOLD = 3  # consecutive failed refreshes before a Repairs issue is shown

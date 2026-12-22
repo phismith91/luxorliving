@@ -31,6 +31,7 @@ from .const import (
     INITIAL_READ_REQUEST_INTERVAL,
     NOT_CONNECTED_LOG_INTERVAL,
     OUTGOING_QUEUE_BACKPRESSURE_LIMIT,
+    PLANNED_REFRESH_GRACE,
     READ_DEGRADE_COOLDOWN,
     READ_DEGRADE_ERROR_THRESHOLD,
     READ_DEGRADE_WINDOW,
@@ -132,6 +133,7 @@ class LuxorKNXGateway:
         self._rest_client: BAOSRestClient | None = None
         self._listeners: dict[str, list[Callable]] = {}
         self._connected = False
+        self._planned_refresh_until = 0.0  # monotonic end of the planned-refresh grace window
         self._tunneling_enabled = False
         self._setup_complete = False  # Guards reconnect handler against initial-connect events
         self._unregister_connection_cb: Callable[[], None] | None = None
@@ -537,6 +539,10 @@ class LuxorKNXGateway:
                 _LOGGER.warning(
                     "Proactive session refresh — cycling REST auth to prevent gateway lockup"
                 )
+                if self._connected:
+                    # The refresh makes the IP1 drop the tunnel for a moment on
+                    # purpose; keep entities available instead of flickering.
+                    self._planned_refresh_until = time.monotonic() + PLANNED_REFRESH_GRACE
                 try:
                     await self._async_refresh_until_success()
                 except Exception as err:
@@ -1503,8 +1509,13 @@ class LuxorKNXGateway:
 
     @property
     def connected(self) -> bool:
-        """Return connection status."""
-        return self._connected
+        """Return connection status.
+
+        Stays True for a short grace window during the planned 4 h session
+        refresh, so entities do not flip to unavailable for a known reconnect.
+        Sending still checks the real state (_connected).
+        """
+        return self._connected or time.monotonic() < self._planned_refresh_until
 
     @property
     def xknx(self) -> XKNX | None:

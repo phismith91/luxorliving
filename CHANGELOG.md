@@ -7,6 +7,10 @@ documented in this file.
 
 ### Fixed
 
+- Entities no longer flip to unavailable every 4 hours. The planned session
+  refresh makes the gateway drop the tunnel for a moment; entities now stay
+  available for up to 20 seconds during that refresh. A real outage is still
+  shown as before.
 - The push webhook reads saved options before the entry data, the same order as
   the options form. A token or method changed in the options now applies.
 - The health endpoint `timestamp` is a UTC date and time (ISO 8601) instead of
