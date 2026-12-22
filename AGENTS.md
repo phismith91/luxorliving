@@ -151,6 +151,12 @@ ssh <HA_USER>@<HA_HOST> \
 - Auth: SSH key (`~/.ssh/id_rsa`)
 - Files owned by root → use `sudo` for file operations
 
+## Pull Requests
+
+All pull requests, including the maintainer's and AI-generated ones, follow
+`CONTRIBUTING.md`: one topic per PR, `feat:`/`fix:`/`docs:` titles, the
+filled-in PR template and `Refs #N` instead of closing keywords.
+
 ## Release Process
 
 Releases go through pull requests and release candidates, and `release.yml`

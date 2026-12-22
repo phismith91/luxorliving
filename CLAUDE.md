@@ -80,4 +80,6 @@ files are not always.
 - `_attr_*` attributes for HA entity properties
 - Type hints on all public functions
 - Never push directly to `main` — PR-only workflow, Release Manager merges
+- Pull requests follow `CONTRIBUTING.md` (one topic, `feat:`/`fix:`/`docs:`
+  titles, filled-in template, `Refs #N`) — our own PRs included
 - GitHub token: `~/.github-token` (see `.github/copilot/GITHUB_TOKEN_SETUP.md`)

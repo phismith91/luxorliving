@@ -78,6 +78,8 @@ pre-commit install
 - Pre-commit hooks must pass before every commit
 
 See [Branch Protection](BRANCH_PROTECTION.md) for the enforced GitHub settings.
+Pull request rules (scope, titles, review, releases) are in
+[CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ---
 
