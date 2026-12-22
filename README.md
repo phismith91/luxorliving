@@ -198,6 +198,8 @@ the log (and the diagnostics download if you enabled it). More in the
 
 **Contributing**
 
+- [How to contribute](https://github.com/phismith91/luxorliving/blob/main/CONTRIBUTING.md):
+  one topic per pull request, review and release rules
 - [Developer Guide](https://github.com/phismith91/luxorliving/blob/main/docs/DEVELOPER_GUIDE.md),
   [Architecture overview](https://github.com/phismith91/luxorliving/blob/main/docs/ARCHITECTURE_OVERVIEW.md),
   [Tests](https://github.com/phismith91/luxorliving/blob/main/docs/TESTS.md)
