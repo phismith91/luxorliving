@@ -779,6 +779,72 @@ class TestSessionRefreshLoop:
         mock_rest.enable_tunneling.assert_called_once()
 
     @pytest.mark.asyncio
+    async def test_planned_refresh_keeps_entities_available(self, mock_hass):
+        """connected stays True while the planned refresh drops the tunnel, then expires."""
+        from custom_components.luxor_living.const import PLANNED_REFRESH_GRACE
+
+        gateway = self._make_gateway(mock_hass)
+        gateway._connected = True
+        seen: list[bool] = []
+
+        async def _logout() -> None:
+            gateway._connected = False  # IP1 sends DisconnectRequest
+
+        async def _login(*_a) -> None:
+            seen.append(gateway.connected)
+
+        mock_rest = AsyncMock()
+        mock_rest.logout.side_effect = _logout
+        mock_rest.login.side_effect = _login
+        gateway._rest_client = mock_rest
+
+        sleeps = 0
+
+        async def _sleep(_interval: int) -> None:
+            nonlocal sleeps
+            sleeps += 1
+            if sleeps >= 2:
+                raise asyncio.CancelledError
+
+        with patch("asyncio.sleep", side_effect=_sleep):
+            try:
+                await gateway._session_refresh_loop()
+            except asyncio.CancelledError:
+                pass
+
+        assert seen == [True], "entities must stay available during the planned refresh"
+        assert gateway._connected is False
+        assert gateway.connected is True  # inside the grace window
+        with patch(
+            "custom_components.luxor_living.knx_gateway.time.monotonic",
+            return_value=gateway._planned_refresh_until + 1,
+        ):
+            assert gateway.connected is False, f"grace ({PLANNED_REFRESH_GRACE}s) must expire"
+
+    @pytest.mark.asyncio
+    async def test_real_outage_is_not_masked_by_grace(self, mock_hass):
+        """If the tunnel was already down, the refresh must not open a grace window."""
+        gateway = self._make_gateway(mock_hass)
+        gateway._connected = False
+        gateway._rest_client = AsyncMock()
+
+        sleeps = 0
+
+        async def _sleep(_interval: int) -> None:
+            nonlocal sleeps
+            sleeps += 1
+            if sleeps >= 2:
+                raise asyncio.CancelledError
+
+        with patch("asyncio.sleep", side_effect=_sleep):
+            try:
+                await gateway._session_refresh_loop()
+            except asyncio.CancelledError:
+                pass
+
+        assert gateway.connected is False
+
+    @pytest.mark.asyncio
     async def test_refresh_loop_skips_without_rest_client(self, mock_hass):
         """Loop must not crash and must skip the refresh when _rest_client is None."""
         gateway = self._make_gateway(mock_hass)
