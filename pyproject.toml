@@ -46,6 +46,8 @@ dev = [
     "pytest-timeout>=2.4.0",
     "hypothesis>=6.100",
     "pytest-homeassistant-custom-component>=0.13.325",
+    # habluetooth 10 removed util.recover_adapter, which the test plugin still patches
+    "habluetooth<10",
     "zeroconf",
     "black==26.12.0",
     "isort==9.0.2",
