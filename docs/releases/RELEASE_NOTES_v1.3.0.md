@@ -1,7 +1,7 @@
 # Release Notes — v1.3.0
 
-Release candidate 3, 2026-12-17. Full detail per change in
-[CHANGELOG.md](../../CHANGELOG.md#130---2026-12-16).
+Release candidate 4, 2026-12-22. Full detail per change in
+[CHANGELOG.md](../../CHANGELOG.md#130---2026-12-22).
 
 ## Added
 
@@ -23,6 +23,16 @@ Release candidate 3, 2026-12-17. Full detail per change in
 
 ## Fixed
 
+- Your entities no longer go unavailable for a moment every 4 hours (#300). The
+  integration renews its gateway session on a timer, and the gateway drops the
+  tunnel for that moment. Entities now stay available while it happens. A real
+  outage is still shown, a few seconds later.
+- The push webhook reads your saved options before the entry data. A token or
+  method you changed in the options now applies.
+- The health endpoint reports `timestamp` as a date and time (ISO 8601). If you
+  read that field in a monitoring tool, you see a different format.
+- The log hint for an `actuators:` entry that matches nothing says that only
+  light and switch channels are checked.
 - A broken overrides file (a YAML error, or an unusable `actuators:` entry) no
   longer deletes your switch entities. Nothing is removed from the entity
   registry until the file is fixed, and the log says why.
@@ -67,6 +77,9 @@ selected the second channel. It now counts from 1 as in LUXORplug. Add 1 to the
 
 ## Please test
 
+- Watch the entities across the 4-hour session refresh (the log says "Proactive
+  session refresh"). They should stay available, and automations on them should
+  still run.
 - Install it in HACS with beta versions shown, then restart Home Assistant.
 - Without an `actuators:` section nothing should change.
 - With one: the channel shows up as a switch, switches on and off, and follows a
