@@ -18,11 +18,12 @@ the IP1 gateway (BAOS 777).
 <!-- RELEASE_NOTES_START -->
 
 **Pre-release:**
-[v1.3.0-rc.3](https://github.com/phismith91/luxorliving/releases/tag/v1.3.0-rc.3)
+[v1.3.0-rc.4](https://github.com/phismith91/luxorliving/releases/tag/v1.3.0-rc.4)
 — switching channels can be a `switch` instead of a `light` through the
 overrides file (#254), heating actuators use the set-point range from the LXP
-file (#282), and a round of fixes for uploads, discovery, the health endpoint
-and logged credentials. Install it in HACS with beta versions shown. Latest
+file (#282), entities that stay available during the 4-hour gateway refresh
+(#300), and a round of fixes for uploads, discovery, the health endpoint and
+logged credentials. Install it in HACS with beta versions shown. Latest
 stable:
 [v1.2.4](https://github.com/phismith91/luxorliving/releases/tag/v1.2.4).
 <!-- RELEASE_NOTES_END -->

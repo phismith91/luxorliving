@@ -5,33 +5,7 @@ documented in this file.
 
 ## [Unreleased]
 
-### Fixed
-
-- Entities no longer flip to unavailable every 4 hours. The planned session
-  refresh makes the gateway drop the tunnel for a moment; entities now stay
-  available for up to 20 seconds during that refresh. A real outage is still
-  shown as before.
-- The push webhook reads saved options before the entry data, the same order as
-  the options form. A token or method changed in the options now applies.
-- The health endpoint `timestamp` is a UTC date and time (ISO 8601) instead of
-  an internal clock value.
-- The log hint for an `actuators:` entry without a match now says that only
-  light and switch channels are checked.
-
-### Changed
-
-- The architecture diagrams in `docs/` match the current code. The flow diagram
-  now shows the coordinator, circuit breaker, WebSocket push client, overrides
-  and Repairs. A new module diagram shows the dependencies between the modules.
-
-### Removed
-
-- Unused internal code: helper methods on `IntegrationState` and `EntityMapper`,
-  unused constants, an unused config-flow schema, the old `hass.data` fallback
-  in diagnostics, and the unused scripts `scripts/set_tunneling.py` and
-  `scripts/validate_climate_cover.py`.
-
-## [1.3.0] - 2026-12-16
+## [1.3.0] - 2026-12-22
 
 ### Added
 
@@ -56,8 +30,31 @@ documented in this file.
   old 5 to 35 °C range. Room thermostats (RTR 718, iON8) have no limit in the
   LXP and are unchanged. The OFF mode sends the channel's own minimum as set
   point.
+- The architecture diagrams in `docs/` match the current code. The flow diagram
+  now shows the coordinator, circuit breaker, WebSocket push client, overrides
+  and Repairs. A new module diagram shows the dependencies between the modules.
+- Developer: the test dependency `habluetooth` is pinned below 10, because the
+  Home Assistant test plugin still patches a function version 10 removed.
+
+### Removed
+
+- Unused internal code: helper methods on `IntegrationState` and `EntityMapper`,
+  unused constants, an unused config-flow schema, the old `hass.data` fallback
+  in diagnostics, and the unused scripts `scripts/set_tunneling.py` and
+  `scripts/validate_climate_cover.py`.
 
 ### Fixed
+
+- **Entities no longer flip to unavailable every 4 hours (#300)**: the planned
+  session refresh makes the gateway drop the tunnel for a moment. Entities now
+  stay available for up to 20 seconds during that refresh. A real outage is
+  still shown, a few seconds later.
+- The push webhook reads saved options before the entry data, the same order as
+  the options form. A token or method changed in the options now applies.
+- The health endpoint `timestamp` is a UTC date and time (ISO 8601) instead of
+  an internal clock value.
+- The log hint for an `actuators:` entry without a match now says that only
+  light and switch channels are checked.
 
 - **A broken overrides file no longer deletes switch entities**: with a YAML
   error, or an unusable `actuators:` entry (a typo in `platform`, `channel: 0`),
