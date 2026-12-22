@@ -4,12 +4,18 @@ Thanks for helping with the LUXORliving integration. These rules keep reviews
 short and releases predictable. The technical setup (environment, tests,
 pre-commit) is in the [Developer Guide](docs/DEVELOPER_GUIDE.md).
 
+The project is maintained by one person in their spare time. A review can take a
+few days.
+
 ## Before you start
 
-- **Bugs:** open an issue with your Home Assistant version, the integration
-  version and the `custom_components.luxor_living` log around the problem.
-- **Features and larger changes:** open an issue first and describe what you
-  want to change. A short agreement on the approach saves a rewrite later.
+- **Bugs:** use the
+  [bug report form](https://github.com/phismith91/luxorliving/issues/new?template=bug_report.yml).
+  It asks for the versions and the log the maintainer needs.
+- **Features and larger changes:** use the
+  [feature request form](https://github.com/phismith91/luxorliving/issues/new?template=feature_request.yml)
+  first and describe what you want to change. A short agreement on the approach
+  saves a rewrite later.
 - **Small fixes** (typos, an obvious one-line bug) can go straight to a pull
   request.
 
@@ -20,10 +26,29 @@ pre-commit) is in the [Developer Guide](docs/DEVELOPER_GUIDE.md).
   pull request.
 - Branch from the current `main` and name the branch `feature/<name>`,
   `fix/<name>` or `docs/<name>`.
+- Write the title as `feat: …`, `fix: …` or `docs: …`. The pull request is
+  squash merged, so the title becomes the commit message on `main`.
 - Fill in the pull request template: what changes, why, and how you tested it.
   Link the issue (`Refs #123`).
 - If a change gets too big, split it into several pull requests that each work
   on their own, and close the pull request they replace.
+
+## Code
+
+- Keep each module to its job. REST calls to the IP1 live in `rest_client.py`,
+  the KNX connection in `knx_gateway.py`, LXP parsing in `lxp_parser.py`, the
+  setup dialog in `config_flow.py`, and entity behavior in the platform files.
+  The [architecture overview](docs/ARCHITECTURE_OVERVIEW.md) shows how they fit
+  together.
+- Async code only (no `asyncio.run()` and no blocking I/O in the event loop),
+  type hints on public functions, Home Assistant entity attributes as `_attr_*`.
+- New behavior comes with a test. A bug fix comes with a test that fails without
+  the fix. See [Tests](docs/TESTS.md).
+- Prefer the smallest change that solves the problem. Ask before you add a new
+  dependency.
+- Say how you tested: on a real IP1 gateway, or only in simulation mode and with
+  the test suite. Changes to the REST client or the KNX connection should be
+  tried on real hardware.
 
 ## During review
 
@@ -32,8 +57,20 @@ pre-commit) is in the [Developer Guide](docs/DEVELOPER_GUIDE.md).
 - Answer or resolve every review thread. `main` only accepts a merge when all
   threads are resolved and the four required checks are green.
 - Rebase on `main` when it has moved on, especially before the final review.
-- Push fixes as new commits. The pull request is squash merged, so the history
-  of the branch does not matter.
+- Push fixes as new commits. The history of the branch does not matter, because
+  the pull request is squash merged.
+
+## Using AI tools
+
+AI tools are welcome, and the maintainer uses them too. You are responsible for
+what you submit:
+
+- Review and understand every change before you open the pull request. You
+  should be able to explain any line of it.
+- Check the pull request description for accuracy. It has to describe what the
+  code does, not what was planned.
+- Answer review questions with your own understanding. Using AI for grammar or
+  translation is fine.
 
 ## Releases
 
@@ -54,6 +91,11 @@ pre-commit) is in the [Developer Guide](docs/DEVELOPER_GUIDE.md).
 - Vendor material: the Theben product catalog, the LUXORliving API documentation
   and the ETS product database (`.knxprod`).
 - Credentials, tokens and IP addresses of real installations.
+
+## License
+
+By contributing, you agree that your contribution is published under the
+project's [MIT License](LICENSE).
 
 ## Questions
 
